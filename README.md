@@ -13,7 +13,7 @@ Markdown 是唯一内容源，每篇笔记的正文、图片、附件和代码�
 在此项目目录打开 PowerShell：
 
 ```powershell
-# 本次已在 .venv 安装依赖，可直接启动
+# 已安装环境时可直接启动；首次安装或升级请先更新依赖
 .\.venv\Scripts\python.exe deploy/local/open.py
 ```
 
@@ -57,7 +57,24 @@ Notes/
 └── 一键推送.cmd                   检查、提交并推送 GitHub
 ```
 
-`content/`、`website/`、`deploy/` 与 `templates/` 应进入版本控制。`build/`、`exports/`、`.venv/` 已忽略。GitHub 工作流启用时必须复制到 `.github/workflows/`，这是 GitHub 的识别规则。其他平台无需复制网站源码，只使用同一份构建产物。
+`content/`、`website/`、`deploy/`、`tools/`、`templates/` 与 `skills/` 应进入版本控制。`build/`、`exports/`、`.venv/` 已忽略。GitHub 工作流启用时必须复制到 `.github/workflows/`，这是 GitHub 的识别规则。其他平台无需复制网站源码，只使用同一份构建产物。
+
+## 日常操作入口
+
+| 操作 | Windows 入口 | 结果 |
+| --- | --- | --- |
+| 从待整理原稿归档 | `迁移笔记.cmd` | 输入名称和分类关键词，复制到正式笔记并检查；保留 todo 原稿 |
+| 本地 HTTP 预览 | `生成并预览.cmd` | 构建并打开本机服务，Ctrl+C 停止 |
+| 离线预览 | `启动笔记.cmd` | 构建并直接打开 HTML，无后台服务 |
+| 发布 GitHub | `一键推送.cmd` | 检查、展示全部未忽略变更，再提交推送；部署状态看 Actions |
+
+已有环境更新代码后，也要更新依赖：
+
+```powershell
+.\.venv\Scripts\python.exe -m pip install -r website/requirements.txt
+```
+
+若提示 `No module named pip`，先执行 `.\.venv\Scripts\python.exe -m ensurepip --upgrade`；若提示 `No module named pymdownx`，重新执行上面的依赖安装命令。修改公式或资源后重新构建，再刷新浏览器；线上仍是旧内容时先确认最新 Actions 已成功，再用 Ctrl+F5 刷新。
 
 ## 写笔记
 
@@ -89,7 +106,7 @@ $$
 
 支持分数、上下标、根式、积分、矩阵、对齐等 KaTeX 支持的数学语法；不处理完整 LaTeX 文档、任意宏包或 `\documentclass`。具体命令见 [KaTeX 支持列表](https://katex.org/docs/supported)。错误公式会显示原始内容或错误标记，不阻断其他公式。
 
-脚本、样式和字体随站点发布，离线预览和 GitHub Pages 子路径均无需 CDN。首次安装或更新环境后执行 `python -m pip install -r website/requirements.txt`；已有电脑的项目 `.venv` 已安装本次所需扩展。KaTeX 固定版本及来源记录在 `website/static/vendor/katex/version.json`，许可证同目录保留；更新本地资源时运行 `python tools/vendor_katex.py`（需要联网，日常构建不需要）。
+脚本、样式和字体随站点发布，离线预览和 GitHub Pages 子路径均无需 CDN。首次安装或更新环境后执行 `.\.venv\Scripts\python.exe -m pip install -r website/requirements.txt`（Linux 使用 `.venv/bin/python -m pip`），确保依赖安装到构建使用的虚拟环境。KaTeX 固定版本及来源记录在 `website/static/vendor/katex/version.json`，许可证同目录保留；更新本地资源时运行 `python tools/vendor_katex.py`（需要联网，日常构建不需要）。
 
 ## 从 todo 一键迁移笔记
 
@@ -163,9 +180,15 @@ Windows 推送 GitHub 可双击根目录 `一键推送.cmd`，它会构建检查
 | GitHub Pages | [说明](deploy/github-pages/README.md) | 复制并启用 Actions 模板 |
 | 博客园 | [说明](deploy/cnblogs/README.md) | 导出单篇 Markdown 与资源清单 |
 
-本次只在本地生成，没有发布到外网。站点将公开 `content/` 的全部内容与源文件，没有登录、权限或私密内容过滤。公开发布前将不准备公开的材料移出公共内容目录；STEP、PCB 和厂商资料较大时可以保留在独立私有资料库，并使用适合读者访问的链接，勿提交无权分发的原始资料。
+生成或预览不会自动发布；需要执行推送并等待部署完成。站点将公开 `content/` 的全部内容与源文件，没有登录、权限或私密内容过滤。公开发布前将不准备公开的材料移出公共内容目录；STEP、PCB 和厂商资料较大时可以保留在独立私有资料库，并使用适合读者访问的链接，勿提交无权分发的原始资料。
 
 备份时以源文件为准，不只备份网站产物。建议使用 Git 记录文本变更，附件过大时单独备份或使用 Git LFS；首次迁移到 Git 托管前确认服务的文件与容量限制。
+
+## 同步 AI skill
+
+项目中的 `skills/notes-record/` 是本站维护的归档规范，包含 `SKILL.md`、`agents/openai.yaml` 和 `assets/troubleshooting-note.md`。本机安装目录为 `C:\Users\Lenovo\.codex\skills\notes-record\`；两份文件独立，修改项目规则后应同步这三个文件，其他 AI 工具可直接读取项目副本。
+
+规则现已覆盖独立笔记文件夹、todo 迁移、分类关键词、LaTeX 数学公式和本地验证。`skills/` 不参与网站构建，站内“笔记使用说明”提供面向读者的操作指南；更新说明源文件后重新构建，执行一键推送才会更新线上版本。
 
 ## 验证与扩展
 
@@ -178,7 +201,7 @@ node website/check-ui.cjs
 .\.venv\Scripts\python.exe website/check-preview.py
 ```
 
-检查构建后内部 URL、文章目录与 Markdown 下载，并验证子目录部署下的资源路径。网站源码与资源都在本项目，无需数据库；之后可替换为 MkDocs、Hugo 等生成器，公共 Markdown 和资源仍可继续使用。当前搜索索引一次加载全部正文，适合个人知识库；笔记规模明显增加后再引入分片或专门的搜索服务。
+`website/check.py` 检查构建后内部 URL、文章目录与 Markdown 下载，并验证子目录部署下的资源路径。`test_math.py` 验证公式源码保护；`check-math.py` 使用本地 KaTeX 检查已构建页面中的公式和离线字体，需 Node.js；日常构建不需要 Node.js。导入测试覆盖归档、重复导入、冲突和失败回滚，预览测试结束后会关闭临时服务。网站源码与资源都在本项目，无需数据库；之后可替换为 MkDocs、Hugo 等生成器，公共 Markdown 和资源仍可继续使用。当前搜索索引一次加载全部正文，适合个人知识库；笔记规模明显增加后再引入分片或专门的搜索服务。
 
 ## 笔记与知识库架构
 
@@ -188,7 +211,7 @@ Markdown 文件仍然是内容源，不需要为分类移动或复制文章。�
 
 分类分为三层：
 
-- **目录**：来自 Markdown 所在文件夹，用于文件整理。
+- **目录**：来自笔记文件夹的父目录，用于文件整理；例如 `electronics/rf/my-note/index.md` 的分类为 `electronics/rf`，不含 `my-note`。
 - **关键词**：合并文章元数据中的 `tags`、`keywords` 与规则命中的词，用于精确聚合。
 - **知识主题**：由 `website/settings.json` 的 `topics` 规则匹配标题、正文或手动关键词；未命中的文章进入“待整理”。
 

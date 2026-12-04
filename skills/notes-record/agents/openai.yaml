@@ -1,4 +1,4 @@
 interface:
   display_name: "Notes 排查与实践记录"
-  short_description: "将分析排查整理为完整笔记，统一保存 Markdown、代码、图片与附件并验证本地预览"
-  default_prompt: "使用 $notes-record 将这次分析排查整理为完整的 Notes 文档，保存实际配套资源并构建检查，给出本地预览路径。"
+  short_description: "将分析实践或外部原稿归档为独立笔记，保留资源与 LaTeX 公式并验证本地预览"
+  default_prompt: "使用 $notes-record 将本次分析实践或 todo 原稿整理为 Notes 笔记，按分类保存到独立文件夹的 index.md，保留真实资源和 LaTeX 公式，构建检查后给出本地预览路径。"

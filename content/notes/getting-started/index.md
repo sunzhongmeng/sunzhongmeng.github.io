@@ -1,4 +1,4 @@
-<!-- note {"tags": ["使用指南", "Markdown", "知识管理"], "keywords": ["notes-record", "AI", "skill", "笔记规范"], "updated": "2026-11-04"} -->
+<!-- note {"tags": ["使用指南", "Markdown", "知识管理"], "keywords": ["notes-record", "AI", "skill", "笔记规范"], "updated": "2026-12-04"} -->
 # 笔记使用说明
 
 这个知识库以 Markdown 为核心，根目录为 `E:\codex_prj\Notes`。阅读和查询通过网站进行；你可以使用文本编辑器手动撰写，也可以让 AI 工具按照 `notes-record` skill 将分析、排查和实践整理成文章。两种方式使用相同的内容目录、资源规则和构建入口，可以交替使用。
@@ -15,13 +15,33 @@
 
 将原稿和资源放在 `todo/<笔记名称>/`，保留资源相对目录，根目录正文使用 `index.md` 或唯一的 `.md`；纯文本笔记也可直接放 `todo/<笔记名称>.md`。双击根目录 `迁移笔记.cmd`，输入笔记名称和分类关键词（例如 `射频,电感`），工具会自动选分类、复制到独立文件夹、更新链接并构建检查。原稿保留，todo 不参与构建和 Git 推送。
 
-分类规则见 `tools/import_categories.json`。未匹配时使用首个关键词作为分类，全部关键词写入元数据；可用 `--category` 手动指定目录。命令行支持预览：
+分类规则见 `tools/import_categories.json`：按输入关键词的精确匹配数选目录，同分使用配置顺序，英文忽略大小写。未匹配时使用首个关键词作为分类，全部关键词写入元数据；可用 `--category` 手动指定目录。命令行支持预览：
 
 ```powershell
 .\.venv\Scripts\python.exe tools/migrate_notes.py --name "笔记名称" --keywords "射频,电感" --dry-run
 ```
 
+平铺 `.md` 输入会同时复制 todo 中的非 Markdown 资源；多篇带附件笔记应各建独立文件夹，以免混入无关附件。文件夹根目录有多个 Markdown 时，用 `index.md` 明确主文档，其余作为资源；不支持 Wiki 双括号链接、本地 HTML 资源引用和目录外资源，请先整理为标准 Markdown 相对链接。
+
 正式导入时去掉 `--dry-run`。同名同内容跳过，内容不同时报错，不覆盖已有笔记；更新正文应直接编辑正式目录。
+
+## 操作入口与环境更新
+
+| 用途 | 根目录入口 |
+| --- | --- |
+| 从 todo 归档 | `迁移笔记.cmd` |
+| HTTP 本地预览 | `生成并预览.cmd` |
+| 离线阅读 | `启动笔记.cmd` |
+| 提交并发布 GitHub | `一键推送.cmd` |
+
+首次使用需要 Python 3.10+；已存在虚拟环境时，代码更新后也应更新依赖：
+
+```powershell
+Set-Location -LiteralPath 'E:\codex_prj\Notes'
+.\.venv\Scripts\python.exe -m pip install -r website/requirements.txt
+```
+
+缺少 pip 时先执行 `.\.venv\Scripts\python.exe -m ensurepip --upgrade`。Linux 使用 `.venv/bin/python` 替代 Windows 解释器路径。仅阅读部署好的网站无需安装 Python。
 
 ## 手动撰写笔记
 
@@ -67,6 +87,34 @@ content/notes/electronics/altium/my-note/code/example.py
 
 当前支持标准 Markdown、表格、代码块和目录等扩展；已支持 LaTeX 数学公式（`$...$` 行内、`$$...$$` 块公式）；未配置 Mermaid 或专门的任务列表渲染。需要图示时引用实际图片或 SVG 文件。
 
+## 编写 LaTeX 数学公式
+
+| 用途 | 写法 |
+| --- | --- |
+| 行内公式 | `$X_L = 2\pi f L$` 或 `\(X_L = 2\pi f L\)` |
+| 独立块公式 | `$$...$$` 或 `\[...\]`，前后留空行 |
+| 多行推导 | 在块公式中使用 `\begin{aligned}...\end{aligned}`；也支持独立 `align` 环境 |
+
+正文里写单个反斜杠，不要为了 Markdown 加倍。下面的例子可直接复制：
+
+```latex
+理想感抗为 $X_L = 2\pi f L$。
+
+$$
+X_L = 2\pi f L \qquad \left[\Omega,\ f\ \text{in Hz},\ L\ \text{in H}\right]
+$$
+```
+
+实际显示示例：理想感抗为 $X_L = 2\pi f L$。
+
+$$
+X_L = 2\pi f L \qquad \left[\Omega,\ f\ \text{in Hz},\ L\ \text{in H}\right]
+$$
+
+支持常用分数、上下标、根式、积分、矩阵与对齐，范围为 KaTeX 支持的数学语法，不包含完整 LaTeX 文档或任意宏包。代码块和行内代码中的公式保持源码，金额可写 `\$10`。脚本、样式和字体全部随站点发布，离线阅读不需要 CDN。
+
+公式仍显示源码时，先更新虚拟环境依赖，再重新生成网站并刷新；确认未将需要显示的公式放入代码块。若仅某个公式显示错误，检查括号、环境是否配对及命令支持情况。开发验证可在构建后运行 `.\.venv\Scripts\python.exe website/check-math.py`（需要 Node.js）；普通阅读与构建无需 Node.js。
+
 ## 使用 AI 按 skill 生成文章
 
 `notes-record` skill 已安装到本机 Codex，项目中也保留了一份，便于其他 AI 工具读取：
@@ -77,7 +125,7 @@ content/notes/electronics/altium/my-note/code/example.py
 | 排查记录文章模板 | `E:\codex_prj\Notes\skills\notes-record\assets\troubleshooting-note.md` |
 | Codex 已安装的 skill | `C:\Users\Lenovo\.codex\skills\notes-record\SKILL.md` |
 
-这些是提供给 AI 工具读取的本机路径，不是站点资源链接；skill 文件不在 `content/` 中，不会随网站发布。项目副本与已安装副本为独立文件，修改规则后需同步更新。
+这些是提供给 AI 工具读取的本机路径，不是站点资源链接；skill 文件不在 `content/` 中，不会随网站发布。项目副本与已安装副本为独立文件，修改规则后需同步 `SKILL.md`、`agents/openai.yaml` 与 `assets/troubleshooting-note.md`。当前规范使用单篇独立文件夹、todo 导入与本地 LaTeX 渲染；不要再按旧规则把资源分散到 content 下的公共 images/code/attachments。
 
 ### 在 Codex 中调用
 
@@ -115,7 +163,7 @@ AI 生成后可以继续手动修改；手动撰写的文章也可以交给 AI �
 
 ## 标签与分类
 
-分类由笔记所在文件夹自动生成。文首可使用不会影响 Markdown 阅读的 JSON 注释：
+分类由笔记文件夹的父目录自动生成，不包含笔记名。例如 `electronics/rf/my-note/index.md` 的分类为 `electronics/rf`。文首可使用不会影响 Markdown 阅读的 JSON 注释：
 
 ```markdown
 <!-- note {"tags": ["Altium", "PCB", "3D模型"], "keywords": ["STEP"], "updated": "2026-11-04"} -->
@@ -152,7 +200,9 @@ Set-Location -LiteralPath 'E:\codex_prj\Notes'
 
 `website/check.py` 会重新构建并检查内部链接。仅生成网站可运行 `website/build.py`。构建失败时先根据错误中的文章路径修复失效资源链接，再重新运行。
 
-构建成功后，首页位于 `E:\codex_prj\Notes\build\site\index.html`，本说明页位于 `E:\codex_prj\Notes\build\site\notes\getting-started.html`。不要直接修改 `build/site/` 中的文件，下次构建会更新它们。首次安装环境、迁移和各平台发布步骤请查看项目根目录的 `README.md`。
+日常修改源 `index.md` 和同文件夹资源即可。旧架构迁移后，文章地址改为 `<笔记名>/index.html`；旧书签及按旧 URL 保存的待复习标记需要重新设置。旧内容备份位于 `build/backups/layout-*.zip`，不要直接将旧 content 与新布局覆盖合并。
+
+构建成功后，首页位于 `E:\codex_prj\Notes\build\site\index.html`，本说明页位于 `E:\codex_prj\Notes\build\site\notes\getting-started\index.html`。不要直接修改 `build/site/` 中的文件，下次构建会更新它们。首次安装环境、迁移和各平台发布步骤请查看项目根目录的 `README.md`。
 
 ## 一键推送 GitHub 与 Pages 预览
 
@@ -168,7 +218,7 @@ Set-Location -LiteralPath 'E:\codex_prj\Notes'
 
 手动或 AI 生成笔记后，双击 **`一键推送.cmd`**，查看变更清单，按 Enter 确认并输入提交说明即可。脚本先运行 `website/check.py`，构建和链接检查通过后才会执行提交与推送。没有文件变更时，仍会尝试推送已有提交，适合网络恢复后重试。
 
-脚本会提交全部未忽略的新增、修改和删除，包括之前已暂存的文件，不只提交文章。`.venv/`、`build/`、`exports/`、`.vs/` 等按 `.gitignore` 排除；已经被 Git 跟踪的文件不会因为后来加入忽略规则而自动排除。确认清单时检查密钥和私人资料是否误入。
+脚本会提交全部未忽略的新增、修改和删除，包括之前已暂存的文件，不只提交文章。`todo/`（除 `.gitkeep`）、`.venv/`、`build/`、`exports/`、`.vs/` 等按 `.gitignore` 排除；已经被 Git 跟踪的文件不会因为后来加入忽略规则而自动排除。确认清单时检查密钥和私人资料是否误入。
 
 推送成功后，GitHub Actions 会构建并部署站点。请等待 Actions 完成，再访问 `https://你的用户名.github.io/Notes/`（仓库名不同则替换 `Notes`）。脚本显示推送成功仅表示 Git 推送成功，部署是否成功以 Actions 页面为准。
 
@@ -186,9 +236,9 @@ Set-Location -LiteralPath 'E:\codex_prj\Notes'
 | --- | --- | --- |
 | GitHub 仓库 | [sunzhongmeng/Notes](https://github.com/sunzhongmeng/Notes) | 查看和管理源文件 |
 | 笔记网站首页 | [在线笔记](https://sunzhongmeng.github.io/Notes/) | 阅读、搜索和浏览笔记 |
-| 本篇说明 | [在线笔记使用说明](https://sunzhongmeng.github.io/Notes/notes/getting-started.html) | 直接打开本说明 |
+| 本篇说明 | [在线笔记使用说明](https://sunzhongmeng.github.io/Notes/notes/getting-started/index.html) | 直接打开本说明 |
 
-上述网站地址在 Pages 成功部署后可用。地址中的仓库名为 `Notes`，访问时保留对应大小写和路径。后续每次推送 `main` 都会触发自动部署，不必重复设置 Pages。更改发布后可能需要几分钟才可看到，GitHub 官方说明最长可能需要约 10 分钟；先确认 Actions 完成，再刷新页面。
+上述网站地址在 Pages 成功部署后可用。地址中的仓库名为 `Notes`，访问时保留对应大小写和路径。后续每次推送 `main` 都会触发自动部署，不必重复设置 Pages。更改发布后先确认最新提交对应的 Actions 已完成，再刷新页面；必要时使用 Ctrl+F5 清除旧缓存。
 
 设置步骤与发布等待时间可参考 [GitHub Pages 发布源配置](https://docs.github.com/en/pages/getting-started-with-github-pages/configuring-a-publishing-source-for-your-github-pages-site) 和 [查看发布的网站](https://docs.github.com/en/pages/getting-started-with-github-pages/creating-a-github-pages-site)（访问日期：2026-11-04）。
 
