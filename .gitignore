@@ -7,3 +7,7 @@ exports/
 
 
 .vs/
+
+# Pending originals stay local; only imported content is published.
+/todo/*
+!/todo/.gitkeep

@@ -17,7 +17,8 @@ def export(source, base_url='', mapping=None):
     if not source.is_relative_to(content / 'notes') or source.suffix.lower() != '.md':
         raise ValueError('仅接受 content/notes 内的 Markdown 文件')
     meta, text = metadata(source)
-    target = ROOT / 'exports/cnblogs' / source.relative_to(content / 'notes').with_suffix('')
+    relative = source.relative_to(content / 'notes')
+    target = ROOT / 'exports/cnblogs' / (relative.parent if source.name == 'index.md' else relative.with_suffix(''))
     target.mkdir(parents=True, exist_ok=True)
     resources = []
     mapping = mapping or {}

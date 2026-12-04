@@ -20,7 +20,7 @@
 
 ## 准备资料
 
-- **配套诊断与误码率测试源码**：[mpsse_jtag_diag.py](../../../code/FT2232H%20USB-JTAG/mpsse_jtag_diag.py)
+- **配套诊断与误码率测试源码**：[mpsse_jtag_diag.py](code/mpsse_jtag_diag.py)
 - **Vivado 2025.2 关键工具路径**：
   - 固件烧写批处理入口：`D:\AMDDesignTools\2025.2\Vivado\bin\program_ftdi.bat`
   - 动态链接库路径：`D:\AMDDesignTools\2025.2\Vivado\lib\win64.o\FTD2XX.dll`
@@ -371,6 +371,6 @@ if __name__ == "__main__":
 
 - FTDI Application Note AN_108: *Command Processor for MPSSE and MCU Host Bus Emulation Modes*（FT2232H/FT4232H MPSSE 指令集官方手册，访问日期：2026-11-04）。
 - AMD Technical Documentation (UG908): *Vivado Design Suite User Guide: Programming and Debugging*（Vivado 2025.2）。
-- 配套测试脚本：[mpsse_jtag_diag.py](../../../code/FT2232H%20USB-JTAG/mpsse_jtag_diag.py)。
+- 配套测试脚本：[mpsse_jtag_diag.py](code/mpsse_jtag_diag.py)。
 - 自制Xilinx JTAG仿真器[[自制Xilinx JTAG仿真器_xilinx hs2 diy-CSDN博客](https://blog.csdn.net/feitingfj/article/details/113048711)].
 - Xilinx JTAG Support on FTDI[[Xilinx JTAG Support on FTDI](https://etherealwake.com/2024/06/xilinx-ftdi-jtag/)]:详细说明了FTDI硬件管脚的作用。

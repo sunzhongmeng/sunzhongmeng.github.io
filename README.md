@@ -1,6 +1,6 @@
 # 我的学习笔记
 
-Markdown 是唯一内容源，图片、附件、代码独立保存，网站只是内容的展示与发布入口。当前已整理 Altium 示例，并提供可以直接运行的本地静态网站。
+Markdown 是唯一内容源，每篇笔记的正文、图片、附件和代码保存在同一个独立文件夹中，网站只是内容的展示与发布入口。当前已整理 Altium 示例，并提供可以直接运行的本地静态网站。
 
 ## 快速开始（Windows）
 
@@ -37,29 +37,24 @@ Linux／树莓派使用 `.venv/bin/python` 替代 `.venv/Scripts/python.exe`。�
 
 ```text
 Notes/
-├── content/                      公共内容源，迁移时整体保留
-│   ├── notes/                    按知识主题分类的 Markdown
-│   │   ├── getting-started.md
-│   │   └── electronics/altium/Altium_24_3D_Model_Alignment_TE1410142-1.md
-│   ├── images/<note-id>/         截图、示意图，每篇一个资源目录
-│   ├── attachments/<note-id>/    PDF、STEP、PcbLib、压缩包等原始资料
-│   └── code/<note-id>/           可运行脚本、小示例、相关源码
-├── templates/                    新笔记模板，不参与网站构建
-├── website/                      公用网站代码，所有部署入口共用
-│   ├── build.py                  Markdown → HTML、目录、搜索索引
-│   ├── settings.json            网站名称与副标题
-│   ├── templates/               页面模板
-│   └── static/                  样式与浏览器端功能
-├── deploy/                       部署差异分别存放
-│   ├── local/                   本地构建与预览
-│   ├── server/                  Nginx、Docker Compose
-│   ├── raspberry-pi/            ARM64 与内网穿透说明
-│   ├── github-pages/            GitHub Actions 工作流模板
-│   └── cnblogs/                 单篇文章导出脚本
-├── build/site/                   自动生成的完整静态站点，不直接编辑
-├── exports/cnblogs/              自动生成的博客园发布稿，不直接编辑源笔记
-├── .venv/                       本机依赖，不迁移、不提交
-└── 启动笔记.cmd                  Windows 一键启动
+├── content/notes/<分类>/<note-id>/  每篇笔记的完整文件夹
+│   ├── index.md                   唯一文章入口
+│   ├── images/                    图片（可选）
+│   ├── attachments/               PDF、日志、设计文件等（可选）
+│   └── code/                      源码与配置（可选）
+├── todo/                          待整理原稿，不参与构建或 Git 推送
+├── tools/                         导入、todo 迁移与旧架构迁移工具
+├── templates/                     新笔记模板
+├── skills/                        项目内 AI 归档规范
+├── website/                       统一构建、模板、样式、搜索
+├── deploy/                        local/server/raspberry-pi/github-pages/cnblogs
+├── build/site/                    自动生成的网站
+├── build/backups/                 旧架构迁移前的 ZIP 备份
+├── exports/cnblogs/               博客园导出
+├── 迁移笔记.cmd                   输入笔记名称、分类关键词并导入
+├── 生成并预览.cmd                 一键 HTTP 预览
+├── 启动笔记.cmd                   一键离线预览
+└── 一键推送.cmd                   检查、提交并推送 GitHub
 ```
 
 `content/`、`website/`、`deploy/` 与 `templates/` 应进入版本控制。`build/`、`exports/`、`.venv/` 已忽略。GitHub 工作流启用时必须复制到 `.github/workflows/`，这是 GitHub 的识别规则。其他平台无需复制网站源码，只使用同一份构建产物。
@@ -68,49 +63,85 @@ Notes/
 
 使用 AI 整理分析、排查或实践记录时，可使用 [notes-record skill](skills/notes-record/SKILL.md)。该 skill 固定本机 Notes 路径为 `E:\codex_prj\Notes`，包含完整记录模板、Markdown 与资源存放规则、构建检查和预览命令。其他 AI 工具也可直接读取此文件并按规则归档；配套文章模板在 [troubleshooting-note.md](skills/notes-record/assets/troubleshooting-note.md)。
 
-1. 从 [模板](templates/note.md) 复制到 `content/notes/主题/`，文件名建议使用稳定的英文短名，不因标题修改而改名。
-2. 为笔记取唯一 `note-id`，在 images、attachments、code 下分别建同名目录。无实际资源时可以不创建目录。
-3. 使用相对链接，保证编辑器、GitHub 与网站都能解析。例如位于 `notes/electronics/altium/` 的笔记引用图片时使用 `../../../images/<note-id>/01-overview.png`。
-4. 如需标签和更新时间，在文首使用 HTML 注释中的 JSON，见模板；不写元数据也能构建，自动取一级标题与所在目录作为标题和分类。更新时间手动维护，避免跨设备复制后被文件修改时间误导。
-5. 重新构建即可。新笔记自动出现在网站和全文搜索中。
+1. 创建 `content/notes/<分类>/<note-id>/`，将 [模板](templates/note.md) 复制为其中的 `index.md`。分类可多级，笔记名保持稳定。
+2. 图片、附件、代码放在该笔记文件夹内，通常使用 `images/`、`attachments/`、`code/`。无资源时不必创建空目录。
+3. 使用相对链接，如 `![截图](images/01-overview.png)`、`[脚本](code/example.py)`。移动整篇笔记时携带完整文件夹。
+4. 标签、关键词和维护日期使用文首 JSON 注释，见模板；分类来自笔记文件夹的父目录，笔记名不计入分类。
+5. 重新构建后自动加入网站和搜索。每个笔记文件夹只将顶层 `index.md` 作为文章，资源中的其他 Markdown 作为下载文件，不单独建立文章。文章互链指向另一篇的 `index.md`。
 
-不要求某个专用编辑器。支持标准 Markdown、表格、代码块、目录和常用扩展；未配置公式、Mermaid 或专门的任务列表插件。原始示例中的任务清单保留为 Markdown 文本。本站不在浏览器直接编辑文件。
+不要求某个专用编辑器。支持标准 Markdown、表格、代码块、目录和常用扩展；已支持 LaTeX 数学公式；未配置 Mermaid 或专门的任务列表插件。原始示例中的任务清单保留为 Markdown 文本。本站不在浏览器直接编辑文件。
 
 相对资源链接必须落在 `content/` 内，构建会检查解析到的 Markdown 链接和图片是否存在。不要使用 `C:\...` 等本地绝对路径。推荐资源名称不含空格；特殊字符需进行 URL 编码。引用式图片和链接可在网站中解析；原始 HTML 资源链接不受自动重写与校验支持，优先用 Markdown 语法。
 
-## 导入其他来源的笔记
+## LaTeX 数学公式
 
-将 Markdown 笔记、图片、代码和其他附件放在一个文件夹中，保留笔记原有的相对目录关系。导入工具递归处理该文件夹，原始文件保持不变。仅支持 UTF-8 编码的 `.md` 笔记，不负责将 Word、PDF 或网页转换为 Markdown。
+支持 `$...$`、`\(...\)` 行内公式，以及 `$$...$$`、`\[...\]` 块公式；也可使用 `\begin{align}...\end{align}` 等数学环境。使用单个反斜杠，不要把公式包在代码块中：
 
-在项目根目录运行（脚本仅使用 Python 标准库，无需额外安装）：
+```latex
+理想感抗为 $X_L = 2\pi f L$。
+
+$$
+X_L = 2\pi f L \qquad \left[\Omega,\ f\ \text{in Hz},\ L\ \text{in H}\right]
+$$
+```
+
+公式在 Markdown 转换前由 Arithmatex 保护，浏览器使用本地 KaTeX 排版；代码块、行内代码和转义的 `\$` 不会被当作公式。块公式前后留空行，多行推导可放入 `aligned`/`align` 环境。普通美元金额建议写为 `\$10` 以避免歧义。
+
+支持分数、上下标、根式、积分、矩阵、对齐等 KaTeX 支持的数学语法；不处理完整 LaTeX 文档、任意宏包或 `\documentclass`。具体命令见 [KaTeX 支持列表](https://katex.org/docs/supported)。错误公式会显示原始内容或错误标记，不阻断其他公式。
+
+脚本、样式和字体随站点发布，离线预览和 GitHub Pages 子路径均无需 CDN。首次安装或更新环境后执行 `python -m pip install -r website/requirements.txt`；已有电脑的项目 `.venv` 已安装本次所需扩展。KaTeX 固定版本及来源记录在 `website/static/vendor/katex/version.json`，许可证同目录保留；更新本地资源时运行 `python tools/vendor_katex.py`（需要联网，日常构建不需要）。
+
+## 从 todo 一键迁移笔记
+
+推荐每篇待整理笔记使用独立文件夹，保留原有资源相对位置：
+
+```text
+todo/笔记名称/
+├── 笔记名称.md       也可用 index.md
+├── images/图.png
+└── code/example.py
+```
+
+双击 **`迁移笔记.cmd`**，输入“笔记名称”和“分类关键词”（例如 `射频,电感`），即可复制成 `content/notes/electronics/rf/笔记名称/index.md` 及配套资源，并自动构建检查。原稿保留在 todo 中，重复导入相同内容会跳过。也支持 `todo/笔记名称.md` 平铺输入；此时会复制 todo 中的非 Markdown 资源，因此有多篇带附件笔记时应使用独立文件夹，避免混入无关附件。
+
+分类采用 [tools/import_categories.json](tools/import_categories.json) 中的关键词规则：按精确匹配数选目录，同分使用配置顺序；未命中时使用第一个关键词作为分类。全部输入关键词写入文章元数据 `keywords`。可直接修改规则，或用 `--category` 指定目录；网站“知识主题”仍由 `website/settings.json` 单独决定。
 
 ```powershell
-# 先预览，不写入文件；路径有空格时保留引号
+# 只预览，不写入
+.\.venv\Scripts\python.exe tools/migrate_notes.py --name "射频放大器偏置馈电电感选型与计算原理" --keywords "射频,电感" --dry-run
+
+# 实际迁移并构建检查
+.\.venv\Scripts\python.exe tools/migrate_notes.py --name "射频放大器偏置馈电电感选型与计算原理" --keywords "射频,电感"
+```
+
+`todo/` 的原稿默认被 Git 忽略，不出现在网站；正式导入的 content 会按原流程发布。迁移不会提交或推送 Git。
+
+## 导入其他来源的笔记
+
+UTF-8 Markdown 和全部资源放在一个文件夹中；根目录使用 `index.md` 或唯一的 `.md` 正文。其他 Markdown 可以作为资源保留，存在多篇正文时请拆成多个文件夹分别导入。不负责将 Word/PDF 转换为 Markdown。
+
+```powershell
+# 预览；也可以直接指定单个 .md 文件
 .\.venv\Scripts\python.exe tools/import_notes.py "D:\待整理\FPGA笔记" --category electronics/fpga --name fpga-import
 
-# 确认清单后执行导入
+# 执行复制；原始文件不变
 .\.venv\Scripts\python.exe tools/import_notes.py "D:\待整理\FPGA笔记" --category electronics/fpga --name fpga-import --apply
-
-# 按现有部署流程构建并检查
 .\.venv\Scripts\python.exe website/check.py
 ```
 
-`--category` 默认为 `imported`，可使用多级分类；`--name` 默认为源文件夹名，建议为每批资料指定唯一、稳定的名称。上述示例会生成：
+结果全部位于 `content/notes/electronics/fpga/fpga-import/`：正文改名为 `index.md`，其他文件保留源目录层级与内容，避免破坏配套代码的资源依赖。工具更新 Markdown 内联链接、图片、引用式链接和正文文件改名后的自链接，支持中文、URL 编码、括号、标题、查询参数和锚点；代码块和行内代码保持原样，不下载网络资源。
 
-```text
-content/notes/electronics/fpga/fpga-import/  Markdown，保留源目录层级
-content/images/fpga-import/                常见图片
-content/code/fpga-import/                  常见代码、配置、HTML 等源码
-content/attachments/fpga-import/           PDF、压缩包及其他文件
-```
+缺失资源、目录外本地链接、目标内容冲突会在写入前报错；相同内容跳过，不覆盖已有文件。写入失败会移除本次新建文件；构建检查失败会保留已导入文件并显示错误，修正后重新检查。更新笔记请直接编辑正式文件，或换一个目录名导入后比较。
 
-工具更新 Markdown 内联链接、图片和引用式链接，支持中文、URL 编码、括号、标题、查询参数和锚点；代码块和行内代码保持原样。笔记之间的链接也会更新。所有文件都会复制，包括没有被正文引用的附件；不会下载网络资源。代码和附件内容不做改写，如程序依赖跨类型文件的相对路径，运行前需自行调整。
+Wiki/Obsidian 双括号链接和本地原始 HTML 资源链接需先转为标准 Markdown。不支持符号链接/目录联接。导入源不能包含 `content` 或位于其内部。笔记文件夹中的 `index.html` 会与生成页面冲突，请先重命名。
 
-缺失资源、指向导入目录外的本地链接、绝对本机路径，以及目标同名但内容不同的文件，都会在写入前报错。相同内容重复导入会跳过，不覆盖已有文件；执行写入失败会移除本次新建的文件。更新已有导入时可使用新的 `--name`，核对后自行整理旧版本。
+## 旧架构迁移
 
-Wiki/Obsidian 的 `[[链接]]`、`![[图片]]` 和本地原始 HTML 资源链接需先转换为标准 Markdown；当前网站不支持这些资源自动重写，脚本遇到时会提示。导入源不能位于 `content` 内，不能包含 `content`，不支持符号链接或目录联接。请仅在导入文件夹中放入准备进入网站的资料。
+现有文章已迁移到独立文件夹，原始 content 自动备份在 `build/backups/layout-*.zip`。需要恢复时先将当前 content 另行备份，再从 ZIP 恢复完整旧 content，并配合旧版构建代码使用；不要直接覆盖合并两种布局。
 
-导入后的内容沿用当前网站的本地、服务器和 GitHub Pages 部署流程；脚本不会自动发布。
+`tools/restructure_notes.py` 用于尚未转换的旧布局：默认预览，`--apply` 先生成 ZIP、校验新文件，再删除旧文件。无法确定归属的资源会报错；共享资源会复制到各自笔记中。新布局检测到 `index.md` 后会拒绝重复迁移。新文章请使用上面的 todo 导入入口。
+
+文章 URL 现在以 `<笔记名>/index.html` 结尾，旧外部书签需更新；本次内部文章链接已重写。原有浏览器待复习标记按旧 URL 保存，迁移后需要重新添加。
 
 ## 查询与回顾
 
@@ -122,7 +153,7 @@ Wiki/Obsidian 的 `[[链接]]`、`![[图片]]` 和本地原始 HTML 资源链接
 
 ## 迁移与部署
 
-Windows 推送 GitHub 可双击根目录 `一键推送.cmd`，它会构建检查、展示变更清单、提交并推送 `main`。首次准备、日常操作与失败处理见 [笔记使用说明](content/notes/getting-started.md#一键推送-github-与-pages-预览)。
+Windows 推送 GitHub 可双击根目录 `一键推送.cmd`，它会构建检查、展示变更清单、提交并推送 `main`。首次准备、日常操作与失败处理见 [笔记使用说明](content/notes/getting-started/index.md#一键推送-github-与-pages-预览)。
 
 | 目的地 | 入口 | 部署内容 |
 | --- | --- | --- |
@@ -141,6 +172,10 @@ Windows 推送 GitHub 可双击根目录 `一键推送.cmd`，它会构建检查
 ```powershell
 .\.venv\Scripts\python.exe website/check.py
 node website/check-ui.cjs
+.\.venv\Scripts\python.exe -m unittest discover -s website -p test_math.py
+.\.venv\Scripts\python.exe website/check-math.py
+.\.venv\Scripts\python.exe -m unittest discover -s tools -p test_import_notes.py
+.\.venv\Scripts\python.exe website/check-preview.py
 ```
 
 检查构建后内部 URL、文章目录与 Markdown 下载，并验证子目录部署下的资源路径。网站源码与资源都在本项目，无需数据库；之后可替换为 MkDocs、Hugo 等生成器，公共 Markdown 和资源仍可继续使用。当前搜索索引一次加载全部正文，适合个人知识库；笔记规模明显增加后再引入分片或专门的搜索服务。

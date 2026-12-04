@@ -5,16 +5,28 @@
 
 ## 一份内容，多种去处
 
-![笔记与部署结构](../images/getting-started/architecture.svg)
+![笔记与部署结构](images/architecture.svg)
 
-笔记正文放在 `content/notes/`，按知识主题分层；图片、原始资料和相关代码分别放在公共目录。部署入口共用同一个构建程序，不维护多份正文。
+笔记正文放在 `content/notes/`，按知识主题分层；每篇文章的图片、原始资料和相关代码均保存在同一个笔记文件夹中。部署入口共用同一个构建程序，不维护多份正文。
 
-你已有的示例已经整理到 [Altium 3D 模型对齐教程](electronics/altium/Altium_24_3D_Model_Alignment_TE1410142-1.md)，原文内容保持不变。
+你已有的示例已经整理到 [Altium 3D 模型对齐教程](../electronics/altium/Altium_24_3D_Model_Alignment_TE1410142-1/index.md)，原文内容保持不变。
+
+## 从 todo 迁移外部笔记
+
+将原稿和资源放在 `todo/<笔记名称>/`，保留资源相对目录，根目录正文使用 `index.md` 或唯一的 `.md`；纯文本笔记也可直接放 `todo/<笔记名称>.md`。双击根目录 `迁移笔记.cmd`，输入笔记名称和分类关键词（例如 `射频,电感`），工具会自动选分类、复制到独立文件夹、更新链接并构建检查。原稿保留，todo 不参与构建和 Git 推送。
+
+分类规则见 `tools/import_categories.json`。未匹配时使用首个关键词作为分类，全部关键词写入元数据；可用 `--category` 手动指定目录。命令行支持预览：
+
+```powershell
+.\.venv\Scripts\python.exe tools/migrate_notes.py --name "笔记名称" --keywords "射频,电感" --dry-run
+```
+
+正式导入时去掉 `--dry-run`。同名同内容跳过，内容不同时报错，不覆盖已有笔记；更新正文应直接编辑正式目录。
 
 ## 手动撰写笔记
 
-1. 复制根目录下的 `templates/note.md`，放入 `content/notes/` 中合适的主题目录。
-2. 使用稳定且唯一的英文短名作为 `note-id`，例如 `my-note`，将文章命名为 `my-note.md`。标题可以使用中文，标题修改后无需改文件名。
+1. 创建 `content/notes/<分类>/<note-id>/`，将根目录的 `templates/note.md` 复制为该文件夹内的 `index.md`。
+2. 使用稳定且唯一的英文短名作为 `note-id`，例如 `my-note`，将文件夹命名为 `my-note`，正文固定为 `index.md`。标题可以使用中文，标题修改后无需改文件名。
 3. 按目标与背景、环境、操作过程、结果和回顾整理正文。排查类文章补充复现条件、关键证据、尝试过的方案、原因分析和验证结果，明确区分已验证结论与推测。
 4. 将实际用到的资源按下节规则保存并引用，填写标签与维护日期，然后重新构建预览。
 
@@ -26,34 +38,34 @@ Markdown 正文使用一个一级标题，章节使用二、三级标题；列�
 
 | 内容 | 存放目录 | 说明 |
 | --- | --- | --- |
-| Markdown 文章 | `content/notes/<主题>/<note-id>.md` | 按主题归类，可多级目录 |
-| 图片 | `content/images/<note-id>/` | 截图、示意图，建议按序命名 |
-| 代码 | `content/code/<note-id>/` | 完整源码、脚本、示例配置 |
-| 其他附件 | `content/attachments/<note-id>/` | 日志、PDF、设计文件、数据和压缩包 |
+| Markdown 文章 | `content/notes/<主题>/<note-id>/index.md` | 按主题归类，可多级目录 |
+| 图片 | `content/notes/<主题>/<note-id>/images/` | 截图、示意图，建议按序命名 |
+| 代码 | `content/notes/<主题>/<note-id>/code/` | 完整源码、脚本、示例配置 |
+| 其他附件 | `content/notes/<主题>/<note-id>/attachments/` | 日志、PDF、设计文件、数据和压缩包 |
 
 只创建实际用到的资源目录。不要将编辑器缓存、虚拟环境或临时文件放入内容目录。
 
-例如建立一篇 `content/notes/electronics/altium/my-note.md`，其资源可以放在：
+例如建立一篇 `content/notes/electronics/altium/my-note/index.md`，其资源可以放在：
 
 ```text
-content/images/my-note/01-overview.png
-content/attachments/my-note/datasheet.pdf
-content/code/my-note/example.py
+content/notes/electronics/altium/my-note/images/01-overview.png
+content/notes/electronics/altium/my-note/attachments/datasheet.pdf
+content/notes/electronics/altium/my-note/code/example.py
 ```
 
-这篇位于三级分类目录的笔记应这样引用：
+这篇笔记在自己的文件夹内这样引用：
 
 ```markdown
-![操作截图](../../../images/my-note/01-overview.png)
-[产品资料](../../../attachments/my-note/datasheet.pdf)
-[配套脚本](../../../code/my-note/example.py)
+![操作截图](images/01-overview.png)
+[产品资料](attachments/datasheet.pdf)
+[配套脚本](code/example.py)
 ```
 
-这些只是语法示例，实际引用前需要将对应文件放入目录。资源目录名称使用稳定且唯一的 note-id，正文标题调整后资源不必改名。
+这些只是语法示例，实际引用前需要将对应文件放入目录。笔记文件夹名称保持稳定，正文标题调整后资源不必改名。
 
-相对路径从文章所在目录计算，统一使用 `/`；以上 `../../../` 只适用于示例目录层级。文章链接的本地文件必须实际存在且位于 `content/` 中，不使用 Windows 绝对路径或 `build/site/` 路径作为资源链接。新资源名尽量不含空格，已有文件名中的空格在链接中写为 `%20`。图片需要有意义的说明文字，附件标明用途。
+相对路径从文章所在目录计算，统一使用 `/`；同篇资源路径不依赖分类层级。文章互链指向另一篇的 `index.md`。文章链接的本地文件必须实际存在且位于 `content/` 中，不使用 Windows 绝对路径或 `build/site/` 路径作为资源链接。新资源名尽量不含空格，已有文件名中的空格在链接中写为 `%20`。图片需要有意义的说明文字，附件标明用途。
 
-当前支持标准 Markdown、表格、代码块和目录等扩展；未配置公式、Mermaid 或专门的任务列表渲染。需要图示时引用实际图片或 SVG 文件。
+当前支持标准 Markdown、表格、代码块和目录等扩展；已支持 LaTeX 数学公式（`$...$` 行内、`$$...$$` 块公式）；未配置 Mermaid 或专门的任务列表渲染。需要图示时引用实际图片或 SVG 文件。
 
 ## 使用 AI 按 skill 生成文章
 
@@ -123,7 +135,7 @@ AI 生成后可以继续手动修改；手动撰写的文章也可以交给 AI �
 
 ## 配套代码示例
 
-[示例脚本](../code/getting-started/hello.py) 演示如何保存配套代码。本网站展示或下载文件，不在服务端执行笔记附带的代码。
+[示例脚本](code/hello.py) 演示如何保存配套代码。本网站展示或下载文件，不在服务端执行笔记附带的代码。
 
 ## 更新网站
 

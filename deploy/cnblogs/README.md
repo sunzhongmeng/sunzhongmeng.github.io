@@ -5,7 +5,7 @@
 在项目根目录执行（Windows 将 `python` 换成 `.venv/Scripts/python.exe`）：
 
 ```sh
-python deploy/cnblogs/export.py content/notes/electronics/altium/Altium_24_3D_Model_Alignment_TE1410142-1.md
+python deploy/cnblogs/export.py content/notes/electronics/altium/Altium_24_3D_Model_Alignment_TE1410142-1/index.md
 ```
 
 结果在 `exports/cnblogs/分类/笔记名/`：`article.md`、`resources.json` 以及尚无公开 URL 的资源副本。重复导出会覆盖同名产物，目录可能保留以前导出的资源，发布前以本次清单为准。
@@ -16,8 +16,8 @@ python deploy/cnblogs/export.py content/notes/electronics/altium/Altium_24_3D_Mo
 
 ```json
 {
-  "images/altium-te1410142/alignment.svg": "https://your-public-host/example.svg",
-  "notes/getting-started.md": "https://www.cnblogs.com/your-name/p/your-post.html"
+  "notes/electronics/altium/my-note/images/alignment.svg": "https://your-public-host/example.svg",
+  "notes/getting-started/index.md": "https://www.cnblogs.com/your-name/p/your-post.html"
 }
 ```
 

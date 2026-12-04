@@ -17,6 +17,12 @@ OUT = ROOT / 'build' / 'site'
 def url(path):
     return quote(path.as_posix(), safe='/')
 
+def note_sources():
+    base = ROOT / 'content/notes'
+    return sorted(p for p in base.rglob('index.md')
+                  if not any((parent / 'index.md').is_file()
+                             for parent in p.parent.parents if parent.is_relative_to(base)))
+
 class Links(Treeprocessor):
     def run(self, root):
         for el in root.iter():
@@ -31,7 +37,7 @@ class Links(Treeprocessor):
             if not source.is_relative_to(ROOT / 'content') or not source.is_file():
                 raise ValueError(f'{self.md.source}: 无效的本地链接 {value}')
             dest = source.relative_to(ROOT / 'content')
-            if dest.parts[0] == 'notes' and dest.suffix.lower() == '.md':
+            if source in note_sources():
                 dest = dest.with_suffix('.html')
             link = quote(posixpath.relpath(dest.as_posix(), self.md.page.parent.as_posix()), safe='/')
             el.set(attr, link + (('?' + parsed.query) if parsed.query else '') + (('#' + parsed.fragment) if parsed.fragment else ''))
@@ -40,6 +46,14 @@ class Links(Treeprocessor):
 class LinkExtension(Extension):
     def extendMarkdown(self, md):
         md.treeprocessors.register(Links(md), 'local_links', 5)
+
+def markdown_renderer(source, page):
+    md = markdown.Markdown(
+        extensions=['extra', 'toc', 'sane_lists', 'pymdownx.arithmatex', LinkExtension()],
+        extension_configs={'toc': {'permalink': '¶'},
+                           'pymdownx.arithmatex': {'generic': True, 'smart_dollar': True}})
+    md.source, md.page = source, page
+    return md
 
 def metadata(source):
     text = source.read_text(encoding='utf-8-sig')
@@ -94,13 +108,12 @@ def build():
         target.parent.mkdir(parents=True, exist_ok=True)
         target.write_text(rendered, encoding='utf-8')
     articles = []
-    for source in sorted((ROOT / 'content/notes').rglob('*.md')):
+    for source in note_sources():
         meta, text = metadata(source)
         relative = source.relative_to(ROOT / 'content').with_suffix('.html')
-        md = markdown.Markdown(extensions=['extra', 'toc', 'sane_lists', LinkExtension()], extension_configs={'toc': {'permalink': '¶'}})
-        md.source, md.page = source, relative
+        md = markdown_renderer(source, relative)
         body = md.convert(text)
-        category = source.parent.relative_to(ROOT / 'content/notes').as_posix()
+        category = source.parent.parent.relative_to(ROOT / 'content/notes').as_posix()
         record = {'title': meta['title'], 'category': category if category != '.' else '未分类',
                   'tags': meta['tags'], 'updated': meta.get('updated', ''),
                   'url': url(relative), 'text': re.sub('<[^>]+>', ' ', body)}
@@ -114,10 +127,11 @@ def build():
     home = '<section class="hero"><span class="eyebrow">PERSONAL KNOWLEDGE BASE</span><h1>记录所学，连接知识。</h1><p>' + html.escape(config['subtitle']) + '</p><span class="stat">' + str(len(records)) + ' 篇笔记 · 持续积累中</span></section><section id="knowledge" hidden><h2>知识主题</h2><p>一篇笔记可以连接多个主题。选择主题或关键词，探索相关内容。</p><div id="topic-grid" class="notes-grid"></div></section><section class="toolbar"><label class="search"><span>⌕</span><input id="search" type="search" placeholder="搜索标题、正文、关键词…" aria-label="全文搜索"></label><select id="category" aria-label="筛选目录"><option value="">全部目录</option></select><select id="topic" aria-label="筛选知识主题"><option value="">全部主题</option></select><label class="review-filter"><input id="only-review" type="checkbox"> 待复习</label></section><div id="active-filters" class="chips"></div><p id="result-count" aria-live="polite"></p><div id="notes-grid" class="notes-grid">' + cards + '</div>'
     # Every page embeds its index for file:// navigation without fetch.
     page(config['title'], home, Path('index.html'))
-    for name in ['images', 'attachments', 'code']:
-        source = ROOT / 'content' / name
-        if source.exists():
-            shutil.copytree(source, OUT / name, dirs_exist_ok=True)
+    # Each article and its resources travel together; only index.md is an article.
+    for source in note_sources():
+        if source.with_suffix('.html').exists():
+            raise ValueError(f'资源与生成页面冲突，请重命名：{source.with_suffix(".html")}')
+    shutil.copytree(ROOT / 'content/notes', OUT / 'notes', dirs_exist_ok=True)
     shutil.copytree(ROOT / 'content', OUT / 'source', dirs_exist_ok=True)
     shutil.copytree(ROOT / 'website/static', OUT / 'static', dirs_exist_ok=True)
     (OUT / 'search-index.json').write_text(json.dumps(records, ensure_ascii=False), encoding='utf-8')

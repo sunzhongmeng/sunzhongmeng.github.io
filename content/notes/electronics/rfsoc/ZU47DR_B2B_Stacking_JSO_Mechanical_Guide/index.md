@@ -31,7 +31,7 @@ AMD ZCU216 用户指南列出了完全相同的连接器组合，并注明 4.00 
 
 例如两块 PCB 均厚 1.6 mm，按连接器标称板间距计算，总厚度为 7.2 mm。实际结构图应使用选定支撑系统的装配高度及公差，再叠加芯片、散热器、螺钉和机箱间隙，不能把 7.2 mm 当作整套组件高度。
 
-![图1 连接器配合高度及选型表](../../../../images/ZU47DR_B2B_Stacking_JSO_Mechanical_Guide/01_lpaf_lpam_stack_height.png)
+![图1 连接器配合高度及选型表](images/01_lpaf_lpam_stack_height.png)
 
 图1 连接器配合高度及选型表：截自 [Samtec LPAF/LPAM Product Specification，Rev K，第3页 §4.1](https://suddendocs.samtec.com/productspecs/lpaf-lpam.pdf)。原图局部截取，未重绘。
 
@@ -69,7 +69,7 @@ Samtec 目录将 JSO 的 `-0415` 配置用于 4 mm 连接器堆叠。[3] 其机�
 
 来源：[3][4][5]。应采购和核对完整总成，避免仅订购某个 JSO-B 或 JSO-T 子件。
 
-![图2 JSO目录尺寸、分解及组装示意](../../../../images/ZU47DR_B2B_Stacking_JSO_Mechanical_Guide/02_jso_catalog_dimensions.png)
+![图2 JSO目录尺寸、分解及组装示意](images/02_jso_catalog_dimensions.png)
 
 图2 JSO目录尺寸、分解及组装示意：截自 [Samtec JSO Catalog，第1页](https://suddendocs.samtec.com/catalog_english/jso.pdf)。原图局部截取，未重绘。
 
@@ -88,7 +88,7 @@ Samtec 目录将 JSO 的 `-0415` 配置用于 4 mm 连接器堆叠。[3] 其机�
 
 图纸还规定 `-03` 螺纹底座固定侧 PCB 的最大厚度为 3.16 mm；该限制属于另一种结构，不应混用到 `-01`。当前所查选项表未列出 4.15 mm 的 `-03` 标准组合，不应自行拼写 `JSO-0415-03-L` 下单。[4]
 
-![图3 JSO组装高度A及子件参考尺寸](../../../../images/ZU47DR_B2B_Stacking_JSO_Mechanical_Guide/03_jso_assembly.png)
+![图3 JSO组装高度A及子件参考尺寸](images/03_jso_assembly.png)
 
 图3 JSO组装高度A及子件参考尺寸：截自 [Samtec JSO Catalog，第1页 -01局部](https://suddendocs.samtec.com/catalog_english/jso.pdf)。原图局部截取，未重绘。
 
@@ -100,7 +100,7 @@ JSO Figure 1 的推荐开孔为 **Ø6.35 mm 圆孔**，外侧 **Ø8.00 mm** 斜�
 
 > V1.1 校正：上一版将孔型误读为带防转平面的孔，并将 6.00 mm REF 误认为孔高。放大原厂图确认：孔为圆形，Ø6.00 mm REF 属于上部子件直径。本文已删除相关平面、方向及加工要求。
 
-![图4 JSO压入式及助拔侧推荐圆孔和禁布区](../../../../images/ZU47DR_B2B_Stacking_JSO_Mechanical_Guide/04_jso_hole_keepout.png)
+![图4 JSO压入式及助拔侧推荐圆孔和禁布区](images/04_jso_hole_keepout.png)
 
 图4：截自 [Samtec JSO Mechanical Print，Rev T，第1页 Figure 1](https://suddendocs.samtec.com/prints/jso-xxxx-xx-x-mkt.pdf)。原图未重绘；尺寸单位为 mm，方括号内为英寸。
 
@@ -138,7 +138,7 @@ JSO Figure 1 的推荐开孔为 **Ø6.35 mm 圆孔**，外侧 **Ø8.00 mm** 斜�
 
 不要靠拧紧 JSO 把横向错位的连接器强行拉到位。多个刚性固定点会形成装配约束，必须在样机上验证无需强迫即可就位。
 
-![图5 厂家关于板厚、高度补偿和紧固条件的注释](../../../../images/ZU47DR_B2B_Stacking_JSO_Mechanical_Guide/05_jso_notes.png)
+![图5 厂家关于板厚、高度补偿和紧固条件的注释](images/05_jso_notes.png)
 
 图5 厂家关于板厚、高度补偿和紧固条件的注释：截自 [Samtec JSO Mechanical Print，Rev T，第1页 Notes](https://suddendocs.samtec.com/prints/jso-xxxx-xx-x-mkt.pdf)。原图局部截取，未重绘。
 
@@ -233,7 +233,7 @@ JSO Figure 1 的推荐开孔为 **Ø6.35 mm 圆孔**，外侧 **Ø8.00 mm** 斜�
 
 图6为通用操作示意，不表示具体板卡的孔位布局；实际拆卸仍需各点交替、小步操作。
 
-![图6 JSO辅助拆卸应用顺序](../../../../images/ZU47DR_B2B_Stacking_JSO_Mechanical_Guide/06_jso_application.png)
+![图6 JSO辅助拆卸应用顺序](images/06_jso_application.png)
 
 图6 JSO辅助拆卸应用顺序：截自 [Samtec JSO Catalog，第1页 Application](https://suddendocs.samtec.com/catalog_english/jso.pdf)。原图局部截取，未重绘。
 

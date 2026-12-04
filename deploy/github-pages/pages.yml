@@ -20,7 +20,7 @@ jobs:
           python-version: '3.13'
       - uses: actions/configure-pages@v5
       - run: python -m pip install -r website/requirements.txt
-      - run: python website/build.py
+      - run: python website/check.py
       - uses: actions/upload-pages-artifact@v4
         with:
           path: build/site

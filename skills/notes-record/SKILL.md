@@ -7,20 +7,20 @@ description: 将 AI 辅助分析、故障排查、实验和操作实践整理为
 
 ## 固定位置与约定
 
-Notes 根目录为 `E:\codex_prj\Notes`。先确认目录存在，读取根目录 `README.md`、`templates/note.md` 和适用的 `AGENTS.md`；本 skill 是归档工作流，项目当前说明决定构建细节。根目录不存在时询问实际位置，不在别处静默新建知识库。
+Notes 根目录为 `E:\codex_prj\Notes`。先确认目录存在，读取根目录 `README.md`、`templates/note.md` 和适用的 `AGENTS.md`；本 skill 是归档工作流，项目当前说明决定构建细节。外部原稿优先放入 todo/<笔记名>/，可用根目录“迁移笔记.cmd”输入名称和分类关键词导入。根目录不存在时询问实际位置，不在别处静默新建知识库。
 
 本 skill 可被其他 AI 工具直接作为 Markdown 指令读取。默认用中文编写正文，保留命令、错误信息、标识符的原文。
 
 | 内容 | 绝对位置 | 存放规则 |
 | --- | --- | --- |
-| 文章 | `E:\codex_prj\Notes\content\notes\<主题>\<note-id>.md` | 按现有知识主题归类，可多级目录 |
-| 图片 | `E:\codex_prj\Notes\content\images\<note-id>\` | 截图、示意图；如 `01-symptom.png`、`02-result.svg` |
-| 代码 | `E:\codex_prj\Notes\content\code\<note-id>\` | 完整脚本、源码、示例配置；保留实际扩展名 |
-| 附件 | `E:\codex_prj\Notes\content\attachments\<note-id>\` | 日志、PDF、数据、设计文件、压缩包等 |
+| 文章 | `E:\codex_prj\Notes\content\notes\<主题>\<note-id>\index.md` | 按现有知识主题归类，可多级目录 |
+| 图片 | `E:\codex_prj\Notes\content\notes\<主题>\<note-id>\images\` | 截图、示意图；如 `01-symptom.png`、`02-result.svg` |
+| 代码 | `E:\codex_prj\Notes\content\notes\<主题>\<note-id>\code\` | 完整脚本、源码、示例配置；保留实际扩展名 |
+| 附件 | `E:\codex_prj\Notes\content\notes\<主题>\<note-id>\attachments\` | 日志、PDF、数据、设计文件、压缩包等 |
 | 站点产物 | `E:\codex_prj\Notes\build\site\` | 自动生成，不直接编辑 |
 | 发布导出 | `E:\codex_prj\Notes\exports\` | 自动导出，不作为正文源 |
 
-`note-id` 是跨分类唯一且稳定的资源标识，优先使用有含义的小写英文、数字、连字符，如 `ft2232h-jtag-idcode-debug`。先搜索既有文章和资源目录：同一问题通常补充原文；不同问题冲突时增加有意义的后缀。旧文章已有名称和 note-id 时沿用，不为符合新命名批量迁移。标题修改不要求改文件名或资源目录。只创建实际用到的资源目录。
+`note-id` 是分类下唯一且稳定的笔记文件夹标识，优先使用有含义的小写英文、数字、连字符，如 `ft2232h-jtag-idcode-debug`。先搜索既有文章和资源目录：同一问题通常补充原文；不同问题冲突时增加有意义的后缀。每篇笔记使用独立文件夹，正文固定为 index.md；不得在 content 下另建公共资源目录。标题修改不要求改文件名或资源目录。只创建实际用到的资源目录。
 
 ## 从排查到可复用记录
 
@@ -33,19 +33,19 @@ Notes 根目录为 `E:\codex_prj\Notes`。先确认目录存在，读取根目�
 ## Markdown、代码与资源引用
 
 - 使用 UTF-8。文首使用合法 JSON 的 HTML 注释：`<!-- note {"tags": ["硬件", "排查"], "keywords": ["FT2232H", "JTAG"], "updated": "YYYY-MM-DD"} -->`，随后空行和唯一的一级标题。日期填实际维护日期，使用用户时区；二、三级标题组织正文。分类来自目录，标签与关键词用于聚合，不为新文章擅改网站主题规则。
-- 列表、表格、代码块前后保留空行；代码块指定语言，如 `powershell`、`bash`、`python`、`json`、`text`。命令和输出分开，关键输出可以节选并注明省略。短片段可内嵌；完整可运行代码写入 `content/code/<note-id>/` 并链接，避免正文与文件维护两套完整源码。
+- 列表、表格、代码块前后保留空行；代码块指定语言，如 `powershell`、`bash`、`python`、`json`、`text`。命令和输出分开，关键输出可以节选并注明省略。短片段可内嵌；完整可运行代码写入 `content/notes/<主题>/<note-id>/code/` 并链接，避免正文与文件维护两套完整源码。
 - 正文中的本地链接一律按 **Markdown 文件所在目录** 计算，使用 `/` 分隔；目标必须存在且位于 `content/` 中。不要把绝对 Windows 路径、`file://`、`build/site` 或聊天临时附件地址写成文章资源链接。绝对路径仅用于操作说明、命令和最终交付。
-- 例如文章位于 `content/notes/electronics/jtag/ft2232h-jtag-idcode-debug.md`，引用为：
+- 例如文章位于 `content/notes/electronics/jtag/ft2232h-jtag-idcode-debug/index.md`，引用为：
 
   ```markdown
-  ![实际接线与测试点](../../../images/ft2232h-jtag-idcode-debug/01-wiring.png)
-  [完整诊断脚本](../../../code/ft2232h-jtag-idcode-debug/diagnose.py)
-  [脱敏测试日志](../../../attachments/ft2232h-jtag-idcode-debug/diagnostic-log.txt)
+  ![实际接线与测试点](images/01-wiring.png)
+  [完整诊断脚本](code/diagnose.py)
+  [脱敏测试日志](attachments/diagnostic-log.txt)
   ```
 
-  此处的 `../../../` 只适用于示例层级，必须按实际路径重新计算。给图片写有意义的替代文字，在相邻正文解释观察点。给附件写用途，必要时说明版本和来源。
+  这些链接均相对当前笔记文件夹；跨文章链接指向另一篇的 index.md。给图片写有意义的替代文字，在相邻正文解释观察点。给附件写用途，必要时说明版本和来源。
 - 新资源名称尽量不含空格；旧资源含空格或特殊字符时对 URL 路径正确编码，保留目录分隔符；不要为链接方便改动原始证据。文章互链也使用指向源 `.md` 的相对路径，构建器会转换为 HTML。
-- 优先使用标准 Markdown 图片和链接。不要依赖原始 HTML 资源引用的自动改写。当前支持表格、围栏代码和目录等扩展；未配置 Mermaid、公式或专门任务列表渲染。需要图示时使用实际图片或 SVG 文件，避免只有源码而没有可见图示。
+- 优先使用标准 Markdown 图片和链接。不要依赖原始 HTML 资源引用的自动改写。当前支持表格、围栏代码和目录等扩展；已支持 LaTeX 数学公式（`$...$`、`$$...$$`、`\(...\)`、`\[...\]`）；未配置 Mermaid 或专门任务列表渲染。需要图示时使用实际图片或 SVG 文件，避免只有源码而没有可见图示。
 - 截图保留足够上下文；分析示意图需标明是示意图，不能充当实测证据。未获得的图片或附件在正文说明缺失，不生成失效链接。日志与配置脱敏后保存，保留理解问题必要的字段；不要将密钥、令牌和私人数据归档到公共内容目录。网站会复制 `content/` 的内容与源文件供访问，因此只纳入适合该知识库的材料；私有大文件可记录外部资料位置，不复制进入公共目录。
 
 ## 构建与本地预览

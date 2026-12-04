@@ -3,7 +3,9 @@ from pathlib import Path
 import tempfile
 import unittest
 
-from import_notes import plan
+from import_notes import plan, apply_plan
+from migrate_notes import keywords_from, choose_category, find_source
+from restructure_notes import layout_plan
 
 
 class ImportTests(unittest.TestCase):
@@ -24,9 +26,9 @@ class ImportTests(unittest.TestCase):
         (self.source / 'other.md').write_text('# Other', encoding='utf-8')
 
     def note(self, text):
-        (self.source / 'main.md').write_text(text, encoding='utf-8')
+        (self.source / 'index.md').write_text(text, encoding='utf-8')
 
-    def test_links_classification_code_and_idempotence(self):
+    def test_bundle_links_code_and_idempotence(self):
         original = '''# 导入
 ![图](assets/图%20%281%29.png "title")
 [other](other.md#标题)
@@ -41,17 +43,17 @@ class ImportTests(unittest.TestCase):
 '''
         self.note(original)
         result = plan(self.source, self.root, 'electronics/fpga', 'batch')
-        rewritten = next(data.decode() for target, data, _ in result if target.name == 'main.md')
-        self.assertIn('../../../../images/batch/assets/', rewritten)
-        self.assertIn('../../../../code/batch/assets/main.py?download=1#L1', rewritten)
-        self.assertIn('../../../../attachments/batch/assets/manual.pdf', rewritten)
+        rewritten = next(data.decode() for target, data, _ in result if target.name == 'index.md')
+        self.assertIn('assets/', rewritten)
+        self.assertIn('assets/main.py?download=1#L1', rewritten)
+        self.assertIn('assets/manual.pdf', rewritten)
         self.assertIn('(other.md#标题)', rewritten)
         self.assertIn('`![example](absent.png)`', rewritten)
         for target, data, _ in result:
             target.parent.mkdir(parents=True, exist_ok=True)
             target.write_bytes(data)
         self.assertTrue(all(exists for _, _, exists in plan(self.source, self.root, 'electronics/fpga', 'batch')))
-        self.assertEqual((self.source / 'main.md').read_text(encoding='utf-8'), original)
+        self.assertEqual((self.source / 'index.md').read_text(encoding='utf-8'), original)
         # Exercise the site's actual Markdown URL validator with imported files.
         import sys
         sys.path.insert(0, str(Path(__file__).resolve().parents[1] / 'website'))
@@ -88,6 +90,92 @@ class ImportTests(unittest.TestCase):
                 plan(self.source, self.root, 'imported', 'batch')
         self.note('[web](https://example.com/a?q=1#b)\n[anchor](#标题)')
         self.assertTrue(plan(self.source, self.root, 'imported', 'batch'))
+
+    def test_todo_selection_category_and_metadata(self):
+        self.note('# Main')
+        words = keywords_from('射频，电感 射频')
+        self.assertEqual(words, ['射频', '电感'])
+        self.assertEqual(choose_category(words, {'electronics/rf': ['射频', '电感']}), 'electronics/rf')
+        self.assertEqual(choose_category(['新分类'], {}), '新分类')
+        self.assertEqual(find_source(self.base, 'incoming'), self.source)
+        with self.assertRaises(ValueError):
+            find_source(self.base, '../incoming')
+        result = plan(self.source, self.root, 'electronics/rf', '中文笔记', words)
+        apply_plan(result)
+        article = self.root / 'content/notes/electronics/rf/中文笔记/index.md'
+        self.assertIn('"keywords": ["射频", "电感"]', article.read_text(encoding='utf-8'))
+        self.assertEqual((article.parent / 'assets/main.py').read_bytes(), (self.source / 'assets/main.py').read_bytes())
+        self.assertTrue(all(exists for _, _, exists in plan(self.source, self.root, 'electronics/rf', '中文笔记', words)))
+
+    def test_single_file_rename_and_invalid_targets(self):
+        main = self.source / 'article.md'
+        main.write_text('# Hello\n[self](article.md#hello)', encoding='utf-8')
+        result = plan(main, self.root, 'test', 'one')
+        self.assertEqual(sum(p.suffix == '.md' for p, _, _ in result), 1)
+        text = next(data.decode() for p, data, _ in result if p.name == 'index.md')
+        self.assertIn('(index.md#hello)', text)
+        for category, name in [('../escape', 'one'), ('test', 'CON'), ('test', '../escape')]:
+            with self.assertRaises(ValueError):
+                plan(main, self.root, category, name)
+        (self.source / 'index.html').write_text('resource', encoding='utf-8')
+        with self.assertRaises(ValueError):
+            plan(main, self.root, 'test', 'one')
+
+    def test_write_failure_rolls_back_new_files(self):
+        from unittest.mock import patch
+        self.note('# Main')
+        result = plan(self.source, self.root, 'test', 'one')
+        real_open = Path.open
+        count = 0
+        def fail_second(path, *args, **kwargs):
+            nonlocal count
+            if args and args[0] == 'xb':
+                count += 1
+                if count == 2:
+                    raise OSError('simulated write failure')
+            return real_open(path, *args, **kwargs)
+        with patch.object(Path, 'open', fail_second), self.assertRaises(OSError):
+            apply_plan(result)
+        self.assertFalse(any(p.exists() for p, _, _ in result))
+
+    def test_legacy_shared_resources_and_article_cross_links(self):
+        content = self.root / 'content'
+        (content / 'notes/topic').mkdir(parents=True)
+        (content / 'images/shared').mkdir(parents=True)
+        image = content / 'images/shared/photo.png'
+        image.write_bytes(b'original bytes')
+        for name in ('a', 'b'):
+            (content / f'notes/topic/{name}.md').write_text(
+                '# Note\n![image](../../images/shared/photo.png)\n[other](b.md)', encoding='utf-8')
+        originals, writes, notes = layout_plan(self.root)
+        for name in ('a', 'b'):
+            bundle = content / f'notes/topic/{name}'
+            self.assertEqual(writes[bundle / 'images/photo.png'], b'original bytes')
+            self.assertIn('images/photo.png', writes[bundle / 'index.md'].decode())
+        self.assertIn('../b/index.md', writes[content / 'notes/topic/a/index.md'].decode())
+        self.assertEqual(len(notes), 2)
+        self.assertTrue(all(p.exists() for p in originals))
+
+    def test_site_bundle_discovery_and_resource_copy(self):
+        import sys
+        import shutil
+        sys.path.insert(0, str(Path(__file__).resolve().parents[1] / 'website'))
+        import build
+        from unittest.mock import patch
+        self.note('# Main\n[doc](assets/index.md)\n[HTML](assets/example.html)')
+        (self.source / 'assets/index.md').write_text('# Resource document', encoding='utf-8')
+        (self.source / 'assets/example.html').write_text('<p>raw resource</p>', encoding='utf-8')
+        apply_plan(plan(self.source, self.root, 'topic/subtopic', 'one'))
+        shutil.copytree(Path(__file__).resolve().parents[1] / 'website', self.root / 'website', ignore=shutil.ignore_patterns('__pycache__'))
+        out = self.root / 'build/site'
+        with patch.object(build, 'ROOT', self.root), patch.object(build, 'OUT', out):
+            records = build.build()
+            self.assertEqual(len(records), 1)
+            self.assertEqual(records[0]['category'], 'topic/subtopic')
+            article = out / 'notes/topic/subtopic/one/index.html'
+            self.assertIn('assets/index.md', article.read_text(encoding='utf-8'))
+            self.assertTrue((article.parent / 'assets/index.md').exists())
+            self.assertTrue((out / 'source/notes/topic/subtopic/one/assets/manual.pdf').exists())
 
 
 if __name__ == '__main__':

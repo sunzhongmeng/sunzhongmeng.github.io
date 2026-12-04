@@ -7,8 +7,6 @@ import sys
 from urllib.parse import quote, unquote, urlsplit
 
 ROOT = Path(__file__).resolve().parents[1]
-IMAGES = set('.png .jpg .jpeg .gif .svg .webp .bmp .ico .avif .tif .tiff'.split())
-CODE = set('.py .pyw .js .mjs .cjs .ts .tsx .jsx .c .h .cpp .hpp .cc .cs .java .go .rs .sh .bash .ps1 .bat .cmd .sql .r .rb .php .lua .v .sv .vhd .vhdl .ipynb .ino .css .html .htm .json .yaml .yml .toml .xml .ini .cfg .cmake'.split())
 
 
 def rewrite(text, source, destination, mapping):
@@ -96,78 +94,109 @@ def rewrite(text, source, destination, mapping):
     return text
 
 
-def plan(source, root, category, name):
+def plan(source, root, category, name, keywords=()):
+    """One main article per bundle. Copy resources without breaking their layout."""
+    import json
     source, root = source.resolve(), root.resolve()
     content = root / 'content'
-    if not source.is_dir():
-        raise ValueError('导入源必须为文件夹')
-    if source.is_relative_to(content) or content.is_relative_to(source):
+    if not source.exists():
+        raise ValueError('导入源不存在')
+    folder = source if source.is_dir() else source.parent
+    if folder.is_relative_to(content) or content.is_relative_to(folder):
         raise ValueError('导入源不能包含 content，也不能位于 content 内')
-    if not name or name in ('.', '..') or re.search(r'[<>:"/\\|?*\x00-\x1f]', name) or name.endswith((' ', '.')):
-        raise ValueError('--name 必须为单个合法文件夹名称')
+    def safe(part):
+        return bool(part) and part not in ('.', '..') and not re.search(r'[<>:"/\\|?*\x00-\x1f]', part) and not part.endswith((' ', '.')) and part.split('.')[0].upper() not in {'CON', 'PRN', 'AUX', 'NUL', *('COM'+str(i) for i in range(1,10)), *('LPT'+str(i) for i in range(1,10))}
     category_path = Path(category)
-    if category_path.is_absolute() or '..' in category_path.parts or ':' in category:
-        raise ValueError('--category 必须为 notes 下的相对目录，不能包含 ..')
+    if not safe(name) or category_path.is_absolute() or not category_path.parts or not all(safe(x) for x in category_path.parts):
+        raise ValueError('笔记名/分类必须为合法相对目录，不能包含 .. 或系统保留名称')
     files = []
-    for folder, dirs, names in os.walk(source, followlinks=False):
-        for entry in [Path(folder) / n for n in dirs + names]:
+    if folder.is_symlink() or (hasattr(folder, 'is_junction') and folder.is_junction()):
+        raise ValueError('不支持符号链接/目录联接')
+    for current, dirs, names in os.walk(folder, followlinks=False):
+        for entry in [Path(current) / n for n in dirs + names]:
             if entry.is_symlink() or (hasattr(entry, 'is_junction') and entry.is_junction()):
                 raise ValueError(f'不支持符号链接/目录联接：{entry}')
-        files.extend(Path(folder) / n for n in names)
+        dirs[:] = [d for d in dirs if d not in ('.git', '.venv', '__pycache__')]
+        files.extend(Path(current) / n for n in names if n not in ('.gitkeep', '.DS_Store', 'Thumbs.db'))
     files.sort()
-    if not any(p.suffix.lower() == '.md' for p in files):
-        raise ValueError('文件夹中没有 Markdown (.md) 笔记')
-    mapping = {}
-    for path in files:
-        suffix = path.suffix.lower()
-        kind = 'notes' if suffix == '.md' else 'images' if suffix in IMAGES else 'code' if suffix in CODE or path.name in ('Makefile', 'Dockerfile', 'CMakeLists.txt') else 'attachments'
-        base = content / kind
-        if kind == 'notes':
-            base /= category_path
-        target = (base / name / path.relative_to(source)).resolve()
-        if kind == 'notes':
-            target = target.with_suffix('.md')
-        if not target.is_relative_to(content.resolve()):
-            raise ValueError(f'目标越界：{target}')
-        mapping[path.resolve()] = target
+    if source.is_file():
+        if source.suffix.lower() != '.md':
+            raise ValueError('主文章必须为 Markdown (.md)')
+        main = source
+        # Flat todo may contain other pending notes: do not import their text.
+        files = [p for p in files if p.suffix.lower() != '.md' or p == main]
+    elif (folder / 'index.md').is_file():
+        main = folder / 'index.md'
+    else:
+        candidates = [p for p in folder.iterdir() if p.is_file() and p.suffix.lower() == '.md']
+        if len(candidates) != 1:
+            raise ValueError('每次导入一篇笔记：文件夹根目录需有 index.md 或唯一的 .md；也可直接指定 .md 文件')
+        main = candidates[0]
+    bundle = (content / 'notes' / category_path / name).resolve()
+    if not bundle.is_relative_to(content.resolve()):
+        raise ValueError('目标越界')
+    if any((p / 'index.md').is_file() for p in bundle.parents if p.is_relative_to(content)):
+        raise ValueError('目标分类位于已有笔记文件夹中，请选择分类目录')
+    if (folder / 'index.html').exists():
+        raise ValueError('index.html 与生成页面冲突，请先重命名资源')
+    mapping = {p.resolve(): bundle / p.relative_to(folder) for p in files}
+    mapping[main.resolve()] = bundle / 'index.md'
+    # A secondary root index.md must never overwrite the main article.
     if len({str(p).casefold() for p in mapping.values()}) != len(mapping):
-        raise ValueError('导入文件中存在大小写或扩展名归一化后的目标冲突')
+        raise ValueError('文件名归一化后目标冲突')
     result = []
     for path in files:
         target = mapping[path.resolve()]
-        data = rewrite(path.read_text(encoding='utf-8-sig'), path, target, mapping).encode('utf-8') if path.suffix.lower() == '.md' else path.read_bytes()
+        if path.suffix.lower() == '.md':
+            text = rewrite(path.read_text(encoding='utf-8-sig'), path, target, mapping)
+            if path == main and keywords:
+                match = re.match(r'<!-- note\s+(\{.*?\})\s*-->\s*', text, re.S)
+                meta = json.loads(match[1]) if match else {}
+                previous = meta.get('keywords', [])
+                if not isinstance(previous, list):
+                    raise ValueError('元数据 keywords 必须为数组')
+                meta['keywords'] = list(dict.fromkeys(previous + list(keywords)))
+                text = '<!-- note ' + json.dumps(meta, ensure_ascii=False) + ' -->\n\n' + (text[match.end():] if match else text)
+            data = text.encode('utf-8')
+        else:
+            data = path.read_bytes()
         if target.exists() and (not target.is_file() or target.read_bytes() != data):
             raise ValueError(f'目标已存在且内容不同，未写入任何文件：{target}')
         result.append((target, data, target.exists()))
     return result
 
 
+def apply_plan(result):
+    created = []
+    try:
+        for target, data, exists in result:
+            if exists:
+                continue
+            target.parent.mkdir(parents=True, exist_ok=True)
+            with target.open('xb') as stream:
+                created.append(target)
+                stream.write(data)
+    except Exception:
+        for target in reversed(created):
+            target.unlink()
+        raise
+
+
 def main():
-    parser = argparse.ArgumentParser(description='导入外部 Markdown 文件夹；默认仅预览，--apply 才复制。原始文件不变。')
-    parser.add_argument('source', type=Path, help='包含笔记和全部资源的文件夹（递归扫描）')
-    parser.add_argument('--category', default='imported', help='notes 下的分类，默认 imported，可用 electronics/fpga')
-    parser.add_argument('--name', help='本批导入的唯一目录名，默认源文件夹名称')
-    parser.add_argument('--apply', action='store_true', help='实际复制并写入更新后的 Markdown')
+    parser = argparse.ArgumentParser(description='导入单篇 Markdown 及全部资源到独立文件夹；默认预览，--apply 才复制。')
+    parser.add_argument('source', type=Path, help='主 .md 文件或包含一篇笔记的文件夹')
+    parser.add_argument('--category', default='imported', help='notes 下的分类，可用 electronics/fpga')
+    parser.add_argument('--name', help='笔记目录名，默认源文件夹名或 Markdown 文件名')
+    parser.add_argument('--apply', action='store_true', help='实际复制并写入')
     args = parser.parse_args()
     try:
-        result = plan(args.source, ROOT, args.category, args.name or args.source.resolve().name)
+        name = args.name or (args.source.stem if args.source.is_file() else args.source.resolve().name)
+        result = plan(args.source, ROOT, args.category, name)
         for target, data, exists in result:
             print(f'{"跳过相同" if exists else "新增"}  {target.relative_to(ROOT)}  ({len(data)} bytes)')
         if args.apply:
-            created = []
-            try:
-                for target, data, exists in result:
-                    if exists:
-                        continue
-                    target.parent.mkdir(parents=True, exist_ok=True)
-                    with target.open('xb') as stream:
-                        created.append(target)
-                        stream.write(data)
-            except Exception:
-                for target in reversed(created):
-                    target.unlink()
-                raise
-        print(f'{"导入完成" if args.apply else "预览完成（尚未写入，添加 --apply 执行）"}：{len(result)} 个文件。')
+            apply_plan(result)
+        print(f'{"导入完成" if args.apply else "预览完成（添加 --apply 执行）"}：{len(result)} 个文件。')
     except (ValueError, OSError, UnicodeError) as exc:
         print(f'导入失败：{exc}', file=sys.stderr)
         return 1

@@ -7,7 +7,7 @@
 
 ## 准备资料
 
-在 `content/images/<note-id>/` 存图片，在 `content/attachments/<note-id>/` 存附件，在 `content/code/<note-id>/` 存源码。以当前笔记所在目录计算相对路径。
+将本模板保存为 `content/notes/<分类>/<note-id>/index.md`。在同一文件夹的 `images/` 存图片、`attachments/` 存附件、`code/` 存源码；引用如 `![截图](images/01.png)`、`[源码](code/example.py)`。只创建实际需要的资源目录。
 
 ## 操作与结果
 

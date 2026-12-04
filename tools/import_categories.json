@@ -1,0 +1,9 @@
+{
+  "electronics/rf": ["射频", "RF", "RFC", "偏置", "电感", "放大器"],
+  "electronics/rfsoc": ["RFSoC", "ZU47DR"],
+  "electronics/altium": ["Altium", "PCB", "封装"],
+  "electronics/jtag": ["JTAG", "FT2232H"],
+  "development/python": ["Python"],
+  "development/deployment": ["部署", "Docker", "GitHub"],
+  "knowledge-management": ["笔记", "知识管理", "Markdown"]
+}

@@ -27,7 +27,7 @@ if __name__ == '__main__':
     assert classify({'title': 'steps', 'tags': []}, '', rules)[1] == ['待整理']
     assert classify({'title': '说明', 'tags': ['PCB']}, '', rules)[1] == ['电子设计']
     pages = {}
-    for source in OUT.rglob('*.html'):
+    for source in [OUT / 'index.html'] + [OUT / unquote(r['url']) for r in records]:
         parser = Parser()
         parser.feed(source.read_text(encoding='utf-8'))
         assert {'sidebar', 'menu-toggle', 'sidebar-topics', 'sidebar-keywords', 'notes-data'} <= parser.ids
