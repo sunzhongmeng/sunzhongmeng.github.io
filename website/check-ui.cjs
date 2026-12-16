@@ -89,7 +89,7 @@ for (const relative of ['index.html', notes[0].url]) {
   assert.equal(page.elements['#search-dialog'].open, false);
   page.elements['#quick-search'].onclick();
   assert.equal(page.elements['#search-dialog'].open, true);
-  for (const style of ['forest','paper','ocean','minimal']) {
+  for (const style of ['forest','paper','ocean','minimal','hacker']) {
     page.elements['#ui-style'].value = style;
     page.elements['#ui-style'].events.change();
     assert.equal(page.context.document.documentElement.dataset.ui, style);
@@ -97,4 +97,12 @@ for (const relative of ['index.html', notes[0].url]) {
     assert.equal(run(relative, '', {'notes-ui': JSON.stringify(style)}).context.document.documentElement.dataset.ui, style);
   }
 }
-console.log('New checks passed: global search on home/article, input protection, search button, four saved UI styles.');
+const picker = run('index.html', '', {'notes-ui':'"hacker"', 'notes-theme':'"light"'});
+assert.equal(picker.context.document.documentElement.dataset.theme, 'dark');
+picker.elements['#theme'].onclick();
+assert.equal(picker.storage.get('notes-hacker-theme'), '"light"');
+picker.elements['#theme'].onclick();
+picker.elements['#ui-style'].value = 'forest';
+picker.elements['#ui-style'].events.change();
+assert.equal(picker.context.document.documentElement.dataset.theme, 'light');
+console.log('Global search, five saved UI styles and independent terminal theme passed.');

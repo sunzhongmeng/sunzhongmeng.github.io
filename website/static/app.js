@@ -7,18 +7,22 @@ const homeURL = new URL(root + 'index.html', location.href);
 const articleKey = decodeURIComponent(location.pathname.slice(homeURL.pathname.lastIndexOf('/') + 1));
 let reviews = get('notes-review', []);
 if (!Array.isArray(reviews)) reviews = [];
-document.documentElement.dataset.theme = get('notes-theme', 'light');
 const stylePicker = document.querySelector('#ui-style');
-const styles = ['forest', 'paper', 'ocean', 'minimal'];
+const styles = ['forest', 'paper', 'ocean', 'minimal', 'hacker'];
 const savedStyle = get('notes-ui', 'forest');
 stylePicker.value = styles.includes(savedStyle) ? savedStyle : 'forest';
-document.documentElement.dataset.ui = stylePicker.value;
+const themeKey = () => stylePicker.value === 'hacker' ? 'notes-hacker-theme' : 'notes-theme';
+function applyStyle() {
+  document.documentElement.dataset.ui = stylePicker.value;
+  document.documentElement.dataset.theme = get(themeKey(), stylePicker.value === 'hacker' ? 'dark' : 'light');
+}
+applyStyle();
 stylePicker.addEventListener('change', () => {
-  document.documentElement.dataset.ui = stylePicker.value; put('notes-ui', stylePicker.value);
+  applyStyle(); put('notes-ui', stylePicker.value);
 });
 document.querySelector('#theme').onclick = () => {
   const next = document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark';
-  document.documentElement.dataset.theme = next; put('notes-theme', next);
+  document.documentElement.dataset.theme = next; put(themeKey(), next);
 };
 const sidebar = document.querySelector('#sidebar');
 const toggle = document.querySelector('#menu-toggle');
@@ -54,6 +58,7 @@ const view = !search ? (directory?.dataset.view || '') : params.get('review') ==
 for (const link of sidebar.querySelectorAll('[data-view]')) if (link.dataset.view === view) link.setAttribute('aria-current', 'page');
 function card(note) {
   const link = element('a', '', 'note-card'); link.href = root + note.url;
+  link.dataset.date = note.published?.slice(0, 10) || '日期未记录';
   link.append(element('span', note.topics.join(' · '), 'eyebrow'), element('h2', note.title), element('p', note.text.replace(/\s+/g, ' ').trim().slice(0, 115) + '…'), element('div', (note.keywords.join(' / ') || '待整理') + (note.updated ? ' · ' + note.updated : '') + (reviews.includes(decodeURIComponent(note.url)) ? ' · 待复习' : ''), 'card-meta'));
   return link;
 }
