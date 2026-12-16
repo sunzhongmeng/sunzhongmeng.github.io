@@ -84,12 +84,39 @@ class ImportTests(unittest.TestCase):
         self.assertEqual(target.read_bytes(), b'different')
 
     def test_unsupported_syntax_and_external_links(self):
-        for text in ('![[图.png]]', '<img src="assets/图 (1).png">'):
+        for text in ('![[图.png]]', '<iframe src="assets/manual.pdf"></iframe>'):
             self.note(text)
             with self.assertRaises(ValueError):
                 plan(self.source, self.root, 'imported', 'batch')
         self.note('[web](https://example.com/a?q=1#b)\n[anchor](#标题)')
         self.assertTrue(plan(self.source, self.root, 'imported', 'batch'))
+
+    def test_html_media(self):
+        (self.source / 'assets/demo.mp4').write_bytes(b'video')
+        self.note("""<video controls preload="none" width="640"
+    poster="assets/图 (1).png" src='assets/demo.mp4?t=5&amp;k=1#t=3'></video>
+<audio controls><source src=assets/demo.mp4></audio>
+<img alt="a > b" data-src="ignore.png" srcset="assets/图(1).png 1x, https://example.org/b.png 2x">
+<a href="assets/manual.pdf">PDF</a>
+""")
+        result = plan(self.source, self.root, 'test', 'media')
+        article = next(data.decode() for p, data, _ in result if p.name == 'index.md')
+        self.assertIn('poster="assets/%E5%9B%BE%20%281%29.png"', article)
+        self.assertIn("src='assets/demo.mp4?t=5&amp;k=1#t=3'", article)
+        self.assertIn('srcset="assets/%E5%9B%BE%281%29.png 1x, https://example.org/b.png 2x"', article)
+        self.assertIn('controls preload="none" width="640"', article)
+        self.assertIn('data-src="ignore.png"', article)
+        for tag in ('<video poster="missing.jpg">', '<source src="../outside.mp4">',
+                    '<video controls>\n    <source src="missing.mp4">\n</video>',
+                    '<img srcset="https://example.org/a 1x, missing.jpg 2x">',
+                    '<audio src="file:///C:/audio.wav">'):
+            self.note(tag)
+            with self.assertRaises(ValueError):
+                plan(self.source, self.root, 'test', 'media')
+
+        example = """<video src="missing.mp4"></video>"""
+        self.note(f'~~~html\n{example}\n~~~\n\n`{example}`\n\n<!-- {example} -->')
+        plan(self.source, self.root, 'test', 'examples')
 
     def test_todo_selection_category_and_metadata(self):
         self.note('# Main')

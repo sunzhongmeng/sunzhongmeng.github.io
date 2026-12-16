@@ -57,6 +57,8 @@ def main():
         return
 
     if git('status', '--porcelain', capture=True).stdout.strip():
+        if git('rev-parse', '--verify', '--quiet', 'HEAD', capture=True, check=False).returncode == 0:
+            subprocess.run([str(python), str(ROOT / 'tools/check_versions.py')], cwd=ROOT, check=True)
         for field, label in [('user.name', 'Git 作者姓名'), ('user.email', 'Git 作者邮箱')]:
             if git('config', '--get', field, capture=True, check=False).returncode:
                 value = input(f'请输入{label}（仅配置此仓库）：').strip()

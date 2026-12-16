@@ -1,4 +1,4 @@
-<!-- note {"keywords": ["Altium", "Pinout", "矢量图"]} -->
+<!-- note {"published": "2026-12-16", "keywords": ["Altium", "Pinout", "矢量图"]} -->
 
 # Excel 制作等行高引脚表并提取 EMF 矢量图导入 Altium Designer 指南
 

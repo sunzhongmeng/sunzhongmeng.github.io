@@ -1,4 +1,4 @@
-<!-- note {"tags": ["FPGA", "Xilinx", "AMD", "Vivado", "JTAG", "FT2232H", "MPSSE", "信号完整性"], "keywords": ["program_ftdi", "FT2232H", "93LC56BT-I/OT", "MPSSE", "FTD2XX", "USB-JTAG", "Vivado 2025.2", "信号质量测试"], "updated": "2026-11-04"} -->
+<!-- note {"published": "2026-11-04", "tags": ["FPGA", "Xilinx", "AMD", "Vivado", "JTAG", "FT2232H", "MPSSE", "信号完整性"], "keywords": ["program_ftdi", "FT2232H", "93LC56BT-I/OT", "MPSSE", "FTD2XX", "USB-JTAG", "Vivado 2025.2", "信号质量测试"], "updated": "2026-11-04"} -->
 
 # FT2232H USB-JTAG
 

@@ -5,6 +5,7 @@ from urllib.parse import unquote, urlsplit
 import json
 import posixpath
 from build import build, OUT, classify
+from media_links import MEDIA, urls
 
 class Parser(HTMLParser):
     def __init__(self):
@@ -14,10 +15,9 @@ class Parser(HTMLParser):
         attrs = dict(attrs)
         if 'id' in attrs:
             self.ids.add(attrs['id'])
-        if tag in ('a', 'img', 'script', 'link'):
-            value = attrs.get('src') if tag in ('img', 'script') else attrs.get('href')
-            if value:
-                self.links.append(value)
+        for attr in MEDIA.get(tag, {'script': {'src'}, 'link': {'href'}}.get(tag, ())):
+            value = attrs.get(attr) or ''
+            self.links.extend(value[a:b] for a, b in urls(attr, value))
 
 if __name__ == '__main__':
     records = build()
@@ -27,15 +27,20 @@ if __name__ == '__main__':
     assert classify({'title': 'steps', 'tags': []}, '', rules)[1] == ['待整理']
     assert classify({'title': '说明', 'tags': ['PCB']}, '', rules)[1] == ['电子设计']
     pages = {}
-    for source in [OUT / 'index.html'] + [OUT / unquote(r['url']) for r in records]:
+    for source in [OUT / name for name in ('index.html', 'archive.html', 'versions.html')] + [OUT / unquote(r['url']) for r in records]:
         parser = Parser()
         parser.feed(source.read_text(encoding='utf-8'))
         assert {'sidebar', 'menu-toggle', 'sidebar-topics', 'sidebar-keywords', 'notes-data'} <= parser.ids
+        assert parser.ids & {'outline', 'review'} == ({'outline', 'review'} if source.parent != OUT else set()), source
         import re
         data = re.search(r'<script id="notes-data" type="application/json">(.*?)</script>', source.read_text(encoding='utf-8'), re.S)
         assert data and json.loads(data[1]) == records, '每页必须包含完整离线知识索引'
         pages[source.relative_to(OUT).as_posix()] = parser
     failures = []
+    directory = (OUT / 'archive.html').read_text(encoding='utf-8').split('<ol class="chronology">')[1].split('</ol>')[0]
+    assert re.findall(r'<li><a href="([^"]+)"', directory) == [
+        r['url'] for r in sorted(records, key=lambda r: r['published'], reverse=True)
+    ], '目录必须按发布日期倒序覆盖全部笔记'
     for prefix in ('/', '/sample-repository/'):
         for relative, parser in pages.items():
             for value in parser.links:

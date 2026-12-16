@@ -1,4 +1,4 @@
-<!-- note {"tags": ["主题", "实践"], "keywords": ["核心概念", "工具名称"], "updated": "YYYY-MM-DD"} -->
+<!-- note {"tags": ["主题", "实践"], "keywords": ["核心概念", "工具名称"], "published": "YYYY-MM-DD", "updated": "YYYY-MM-DD"} -->
 # 笔记标题
 
 ## 目标与背景
@@ -9,7 +9,7 @@
 
 将本模板保存为 `content/notes/<分类>/<note-id>/index.md`。在同一文件夹的 `images/` 存图片、`attachments/` 存附件、`code/` 存源码；引用如 `![截图](images/01.png)`、`[源码](code/example.py)`。只创建实际需要的资源目录。
 
-外部原稿也可放在 `todo/<笔记名>/`，使用 `迁移笔记.cmd` 输入名称和分类关键词导入。`updated` 填实际维护日期；目录分类不包含笔记文件夹名称。
+外部原稿也可放在 `todo/<笔记名>/`，使用 `迁移笔记.cmd` 输入名称和分类关键词导入。`updated` 填实际维护日期，`published` 填首次发布日期并在修订时保留；目录分类不包含笔记文件夹名称。
 
 ## 操作与结果
 

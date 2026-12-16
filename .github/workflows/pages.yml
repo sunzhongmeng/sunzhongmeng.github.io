@@ -15,11 +15,18 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v6
+        with:
+          fetch-depth: 0
       - uses: actions/setup-python@v6
         with:
           python-version: '3.13'
       - uses: actions/configure-pages@v5
       - run: python -m pip install -r website/requirements.txt
+      - name: Check system version notes
+        if: github.event_name == 'push'
+        env:
+          BEFORE: ${{ github.event.before }}
+        run: python tools/check_versions.py "$BEFORE"
       - run: python website/check.py
       - uses: actions/upload-pages-artifact@v4
         with:

@@ -1,5 +1,7 @@
 """Import a self-contained Markdown folder into this notebook (Python 3.10+)."""
 import argparse
+import html
+from datetime import datetime, timedelta, timezone
 import os
 from pathlib import Path
 import re
@@ -7,13 +9,20 @@ import sys
 from urllib.parse import quote, unquote, urlsplit
 
 ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT / 'website'))
+from media_links import MEDIA, urls
+
+# Tokenize complete attributes so quoted '>', data-src and title text survive.
+TAG = re.compile(r"""<!--.*?-->|<(?P<tag>[a-zA-Z][\w:-]*)(?=\s|/?>)(?:[^<>"']|"[^"]*"|'[^']*')*>""", re.S)
+ATTR = re.compile(r"""(?:\s+)([\w:.-]+)\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s>]+))""")
 
 
 def rewrite(text, source, destination, mapping):
     """Rewrite Markdown destinations while leaving fenced/inline code unchanged."""
-    def link(value):
+    def link(value, *, markdown=True):
         # Markdown backslash escapes apply before URL decoding.
-        value = re.sub(r'\\([!"#$%&\'()*+,\-./:;<=>?@\[\]^_`{|}~\\])', r'\1', value)
+        if markdown:
+            value = re.sub(r'\\([!"#$%&\'()*+,\-./:;<=>?@\[\]^_`{|}~\\])', r'\1', value)
         parsed = urlsplit(value.replace('\\', '/'))
         if parsed.scheme or parsed.netloc:
             if parsed.scheme.lower() == 'file' or re.match(r'^[a-zA-Z]:', value):
@@ -31,7 +40,8 @@ def rewrite(text, source, destination, mapping):
 
     # Keep indices stable so replacements cannot change the meaning of later matches.
     masked = list(text)
-    offset, fence = 0, None
+    offset, fence, in_tag = 0, None, False
+    in_media = False
     for line in text.splitlines(keepends=True):
         opening = re.match(r'^\s{0,3}(`{3,}|~{3,})', line)
         if fence:
@@ -41,8 +51,12 @@ def rewrite(text, source, destination, mapping):
         elif opening:
             fence = opening[1]
             masked[offset:offset + len(line)] = ' ' * len(line)
-        elif line.startswith('    ') or line.startswith('\t'):
+        elif (line.startswith('    ') or line.startswith('\t')) and not (in_tag or in_media):
             masked[offset:offset + len(line)] = ' ' * len(line)
+        else:
+            for marker in re.finditer(r'^\s*<(/?)(?:video|audio|picture)\b', line, re.I):
+                in_media = not marker[1] and not re.search(r'</(?:video|audio|picture)>', line, re.I)
+            in_tag = (in_tag or bool(re.search(r'<(?:video|audio|img|a|source|track)\s*[^>]*$', line, re.I))) and '>' not in line
         offset += len(line)
     view = ''.join(masked)
     for match in re.finditer(r'(`+)(?!`)([\s\S]*?)(?<!`)\1(?!`)', view):
@@ -50,13 +64,34 @@ def rewrite(text, source, destination, mapping):
     view = ''.join(masked)
     if re.search(r'!?(?<!\\)\[\[[^\n]+?\]\]', view):
         raise ValueError(f'{source}: 请先将 Wiki/Obsidian 双括号链接转换为标准 Markdown 链接')
-    # The site does not rewrite raw HTML links. Fail instead of silently losing them.
-    for tag in re.finditer(r'<[a-zA-Z][^>]*>', view):
-        for match in re.finditer(r'\b(?:src|href|srcset|poster)\s*=\s*(?:"([^"]*)"|\'([^\']*)\'|([^\s>]+))', tag[0], re.I):
-            value = next(g for g in match.groups() if g is not None)
-            parsed = urlsplit(value)
-            if (not parsed.scheme and not parsed.netloc and parsed.path) or parsed.scheme == 'file':
-                raise ValueError(f'{source}: 请先将本地 HTML 资源链接转换为 Markdown：{value}')
+    edits = []
+    for tag in TAG.finditer(view):
+        kind = (tag['tag'] or '').lower()
+        if kind:
+            for attr in ATTR.finditer(tag[0]):
+                key = attr[1].lower()
+                if key not in ('src', 'poster', 'href', 'srcset'):
+                    continue
+                group = attr.lastindex
+                base = tag.start() + attr.start(group)
+                for left, right in urls(key, attr[group]):
+                    start, end = base + left, base + right
+                    value = html.unescape(text[start:end]).strip()
+                    parsed = urlsplit(value)
+                    if parsed.scheme == 'file' or value.startswith('\\'):
+                        raise ValueError(f'{source}: 不支持本机绝对路径：{value}')
+                    if parsed.netloc or len(parsed.scheme) > 1:
+                        continue
+                    if not parsed.path:
+                        continue
+                    if key not in MEDIA.get(kind, ()):
+                        raise ValueError(f'{source}: 暂不支持本地 <{kind}> 的 {key} 属性：{value}')
+                    result = link(value, markdown=False)
+                    edits.append((start, end, html.escape(result, quote=True)))
+        # Avoid interpreting attribute text or HTML comments as Markdown links.
+        if not kind or ATTR.search(tag[0]):
+            masked[tag.start():tag.end()] = ' ' * len(tag[0])
+    view = ''.join(masked)
     spans = []
     # Reference definitions, including optional titles on the same/next line.
     for match in re.finditer(r'^ {0,3}\[[^\]\n]+\]:[ \t]*(?:<([^>\n]*)>|([^\s]+))', view, re.M):
@@ -89,8 +124,9 @@ def rewrite(text, source, destination, mapping):
                     break
                 end += 1
             spans.append((start, end))
-    for start, end in sorted(set(spans), reverse=True):
-        text = text[:start] + link(text[start:end]) + text[end:]
+    edits.extend((start, end, link(text[start:end])) for start, end in set(spans))
+    for start, end, replacement in sorted(edits, reverse=True):
+        text = text[:start] + replacement + text[end:]
     return text
 
 
@@ -149,14 +185,23 @@ def plan(source, root, category, name, keywords=()):
         target = mapping[path.resolve()]
         if path.suffix.lower() == '.md':
             text = rewrite(path.read_text(encoding='utf-8-sig'), path, target, mapping)
-            if path == main and keywords:
+            if path == main:
                 match = re.match(r'<!-- note\s+(\{.*?\})\s*-->\s*', text, re.S)
                 meta = json.loads(match[1]) if match else {}
+                # Reuse the original date when importing the same source again.
+                if target.is_file() and 'published' not in meta:
+                    old = re.match(r'<!-- note\s+(\{.*?\})\s*-->', target.read_text(encoding='utf-8-sig'), re.S)
+                    if old and 'published' in (existing := json.loads(old[1])):
+                        meta = {'published': existing['published'], **meta}
+                if not target.exists():
+                    meta.setdefault('published', datetime.now(timezone(timedelta(hours=8))).strftime('%Y-%m-%dT%H:%M:%S'))
                 previous = meta.get('keywords', [])
                 if not isinstance(previous, list):
                     raise ValueError('元数据 keywords 必须为数组')
-                meta['keywords'] = list(dict.fromkeys(previous + list(keywords)))
-                text = '<!-- note ' + json.dumps(meta, ensure_ascii=False) + ' -->\n\n' + (text[match.end():] if match else text)
+                if keywords:
+                    meta['keywords'] = list(dict.fromkeys(previous + list(keywords)))
+                if meta:
+                    text = '<!-- note ' + json.dumps(meta, ensure_ascii=False) + ' -->\n\n' + (text[match.end():] if match else text)
             data = text.encode('utf-8')
         else:
             data = path.read_bytes()

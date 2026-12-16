@@ -28,7 +28,10 @@ function setMenu(open) {
   toggle.setAttribute('aria-expanded', String(open));
   toggle.setAttribute('aria-label', open ? '隐藏菜单' : '显示菜单');
 }
-setMenu(get('notes-menu', !matchMedia('(max-width: 900px)').matches));
+const narrowScreen = matchMedia('(max-width: 900px)');
+function restoreMenu() { setMenu(!narrowScreen.matches && get('notes-menu', true)); }
+restoreMenu();
+narrowScreen.addEventListener?.('change', restoreMenu);
 toggle.onclick = () => { const open = sidebar.hidden; setMenu(open); put('notes-menu', open); };
 document.addEventListener('keydown', e => { if (e.key === 'Escape' && !document.querySelector('#search-dialog').open && !sidebar.hidden) { setMenu(false); put('notes-menu', false); toggle.focus(); } });
 function element(tag, text, className = '') { const el = document.createElement(tag); el.textContent = text; el.className = className; return el; }
@@ -46,7 +49,8 @@ const topics = counts('topics'), keywords = counts('keywords');
 for (const [name, count] of topics) document.querySelector('#sidebar-topics').append(indexLink(`${name} · ${count}`, {view: 'knowledge', topic: name}));
 for (const [name, count] of keywords) document.querySelector('#sidebar-keywords').append(indexLink(`${name} ${count}`, {keyword: name}, 'chip'));
 const search = document.querySelector('#search');
-const view = !search ? '' : params.get('review') === '1' ? 'review' : params.get('view') === 'knowledge' ? 'knowledge' : 'notes';
+const directory = document.querySelector('#directory');
+const view = !search ? (directory?.dataset.view || '') : params.get('review') === '1' ? 'review' : params.get('view') === 'knowledge' ? 'knowledge' : 'notes';
 for (const link of sidebar.querySelectorAll('[data-view]')) if (link.dataset.view === view) link.setAttribute('aria-current', 'page');
 function card(note) {
   const link = element('a', '', 'note-card'); link.href = root + note.url;
@@ -79,7 +83,7 @@ document.addEventListener('keydown', e => {
   if (e.isComposing || e.ctrlKey || e.metaKey || e.altKey || e.shiftKey || ['INPUT', 'TEXTAREA', 'SELECT'].includes(active.tagName) || active.isContentEditable) return;
   if (e.key === '/' || e.key === '／' || e.code === 'Slash') { e.preventDefault(); openSearch(); }
 });
-if (!search) {
+if (!directory && !search) {
   const reviewButton = document.querySelector('#review'); reviewButton.hidden = false;
   function updateReview() { reviewButton.textContent = reviews.includes(articleKey) ? '✓ 已加入待复习 · 点击移除' : '＋ 加入待复习'; }
   updateReview();
@@ -94,9 +98,7 @@ if (!search) {
     for (const item of related) grid.append(card(item.note));
     if (!related.length) grid.append(element('p', '还没有相关笔记。继续记录相同主题的内容，这里会自动建立关联。', 'empty'));
   }
-} else {
-  document.querySelector('#outline').hidden = true;
-  document.querySelector('.layout').classList.add('home');
+} else if (search) {
   const category = document.querySelector('#category'), topic = document.querySelector('#topic'), only = document.querySelector('#only-review');
   let keyword = params.get('keyword') || '';
   for (const name of [...new Set(notes.map(n => n.category))].sort()) category.add(new Option(name, name));
